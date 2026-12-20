@@ -502,14 +502,60 @@ func ExpandWorkerSlots(pools []WorkerPool, legacy int) ([]WorkerSlot, error) {
 	return slots, nil
 }
 
+// defaultWorkersFromEnv resolves the fallback concurrent worker count from
+// ARTEX_DEFAULT_WORKERS (clamped to [1, MaxTaskWorkerCount]), falling back to
+// defaultWorkers (3) when unset or invalid. Persisted DB settings take precedence.
+func defaultWorkersFromEnv() int {
+	v := strings.TrimSpace(os.Getenv("ARTEX_DEFAULT_WORKERS"))
+	if v == "" {
+		return defaultWorkers
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n <= 0 {
+		return defaultWorkers
+	}
+	if n > pgdb.MaxTaskWorkerCount {
+		return pgdb.MaxTaskWorkerCount
+	}
+	return n
+}
+
+func defaultConcurrencyEnabledFromEnv() bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_TASK_CONCURRENCY_ENABLED")))
+	return v == "true" || v == "1" || v == "yes"
+}
+
+func defaultConcurrencyLimitFromEnv() int {
+	v := strings.TrimSpace(os.Getenv("ARTEX_TASK_CONCURRENCY_LIMIT"))
+	if v == "" {
+		return defaultConcurrencyLimit
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 1 {
+		return defaultConcurrencyLimit
+	}
+	return n
+}
+
 // ConcurrencyLimit returns whether the simultaneous-running-task cap is enabled and
-// its limit (default 5 when enabled but unset). limit is always >=1 when enabled.
+// its limit (default 5 when enabled but unset). Persisted DB settings take precedence;
+// ARTEX_TASK_CONCURRENCY_ENABLED and ARTEX_TASK_CONCURRENCY_LIMIT provide deployment defaults.
 func (m *Manager) ConcurrencyLimit() (enabled bool, limit int) {
-	on, _, _ := m.pg.GetSetting(settingConcurrencyOn)
-	if strings.TrimSpace(on) != "true" {
+	if m == nil || m.pg == nil {
+		if !defaultConcurrencyEnabledFromEnv() {
+			return false, 0
+		}
+		return true, defaultConcurrencyLimitFromEnv()
+	}
+	on, ok, _ := m.pg.GetSetting(settingConcurrencyOn)
+	if ok {
+		if strings.TrimSpace(on) != "true" {
+			return false, 0
+		}
+	} else if !defaultConcurrencyEnabledFromEnv() {
 		return false, 0
 	}
-	limit = defaultConcurrencyLimit
+	limit = defaultConcurrencyLimitFromEnv()
 	if v, ok, _ := m.pg.GetSetting(settingConcurrencyLimit); ok {
 		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n >= 1 {
 			limit = n
@@ -529,19 +575,21 @@ func (m *Manager) SetConcurrency(enabled bool, limit int) error {
 	return m.pg.SetSetting(settingConcurrencyOn, strconv.FormatBool(enabled))
 }
 
-// Workers returns the configured concurrent work-agent count (default 3),
-// capped at the supported maximum even for settings saved by older versions.
+// Workers returns the configured concurrent work-agent count (default 3 or
+// ARTEX_DEFAULT_WORKERS when DB setting is unset), capped at the supported
+// maximum even for settings saved by older versions.
 func (m *Manager) Workers() int {
+	fallback := defaultWorkersFromEnv()
 	if m == nil || m.pg == nil {
-		return defaultWorkers
+		return fallback
 	}
 	v, ok, err := m.pg.GetSetting(settingWorkers)
 	if err != nil || !ok {
-		return defaultWorkers
+		return fallback
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(v))
 	if err != nil || n <= 0 {
-		return defaultWorkers
+		return fallback
 	}
 	if n > pgdb.MaxTaskWorkerCount {
 		return pgdb.MaxTaskWorkerCount

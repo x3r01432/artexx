@@ -6,9 +6,10 @@ import (
 	actool "github.com/Autumn-27/norma/tool"
 )
 
-// newAgentSession installs ARTEX's resource-guarded Bash tool and configurable
-// WebFetch before the SDK builds the registry, so every agent role gets the
-// same memory/timeout guards and proxy/TLS settings.
+// newAgentSession installs ARTEX's resource-guarded Bash tool, configurable
+// WebFetch, and optional Parallel AI tools (when PARALLEL_API_KEY is set) before
+// the SDK builds the registry, so every agent role gets consistent guards and
+// capabilities.
 func newAgentSession(opts agentcore.Options) *agentcore.Session {
 	if opts.Tools == nil {
 		opts.Tools = guardedDefaultTools()
@@ -22,6 +23,9 @@ func newAgentSession(opts agentcore.Options) *agentcore.Session {
 			CACert:      opts.WebFetchCACert,
 			InsecureTLS: opts.WebFetchInsecureTLS,
 		}))
+	}
+	if pt := parallelToolsFromEnv(); len(pt) > 0 {
+		opts.Tools = appendMissingTools(opts.Tools, pt)
 	}
 	return agentcore.NewSession(opts)
 }

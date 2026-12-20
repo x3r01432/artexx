@@ -16,5 +16,6 @@
     }
   },
   "_comment_skill_dir": "Skill root directory (one skill for each subdirectory, including SKILL.md). Priority: environment variable ARTEX_SKILL_DIR > this field > default (skills/ at the same level as the executable file). Leave this field blank or delete it to use the default. Relative paths are resolved relative to the current working directory.",
-  "skill_dir": "/opt/artex/skills"
+  "skill_dir": "/opt/artex/skills",
+  "_comment_parallel": "Optional Parallel AI integration is configured via PARALLEL_API_KEY (and optional PARALLEL_BASE_URL / PARALLEL_PROXY) in .env, or by adding https://mcp.parallel.ai/mcp as a Streamable HTTP MCP server in the UI. See docs/parallel.md."
 }
