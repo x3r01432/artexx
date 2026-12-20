@@ -194,7 +194,7 @@ func generatedSedSnapshot(fsys *scriptFS, stmt *syntax.Stmt, args []*syntax.Word
 		}
 		raw, err := fsys.readScript(source)
 		if err != nil {
-			return "", "固定替换的原脚本无法读取：" + err.Error(), false
+			return "", "Fixed replacement of the original script being unreadable:" + err.Error(), false
 		}
 		content = string(raw)
 	}

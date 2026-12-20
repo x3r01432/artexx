@@ -162,7 +162,7 @@ func TestGatewaySyncAndNonHTTPTrafficAPIs(t *testing.T) {
 	if !bytes.Contains([]byte(body), []byte(`"connected":true`)) || !bytes.Contains([]byte(body), []byte(`"socks5://127.0.0.1:1080"`)) {
 		t.Fatalf("unexpected getProxyRoutes body: %s", body)
 	}
-	if bytes.Contains([]byte(body), []byte("全局")) {
+	if bytes.Contains([]byte(body), []byte("overall situation")) {
 		t.Fatalf("getProxyRoutes must not hardcode Chinese labels in API response: %s", body)
 	}
 }

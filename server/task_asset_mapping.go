@@ -24,28 +24,28 @@ func (s *Server) taskAssetMapping(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if agentInfo, err := s.m.pg.GetAgentByKey("asset_mapper"); err != nil || agentInfo == nil || !agentInfo.Enabled {
-		writeErr(w, http.StatusServiceUnavailable, "网络拓扑梳理 Agent 未启用")
+		writeErr(w, http.StatusServiceUnavailable, "Network topology grooming Agent is not enabled")
 		return
 	}
 	taskID, _ := strconv.ParseInt(t.ID, 10, 64)
-	message := fmt.Sprintf(`请重新梳理任务 #%d 的网络拓扑，并在同一次会话中输出两份相互独立的结果。
+	message := fmt.Sprintf(`Please reorganize the network topology of task #%d and output two independent results in the same session.
 
-三层区域是本任务拓扑的硬约束，不是可忽略的排版：
-- internet（互联网区）：公网根域、子域名、公共 IP 和外部入口。
-- boundary（边界区）：对外暴露的服务、网关、Web 应用或端点；只有存在公开主机/URL证据时才归入此层。
-- internal（内网区）：私有 IP、回环/链路本地地址及其承载的业务应用、端点和数据库。
-节点摘要中的 zone/zone_reason 是后端根据真实地址和资产证据计算的权威归类；不得仅按 kind 改写区域。没有 zone 或证据不足时必须标记“待确认”，不能臆造跨区连接。
+The three-layer area is a hard constraint on the topology of this task and is not a negligible typesetting:
+- internet (Internet zone): public network root domain, subdomain name, public IP and external entrance.
+- Boundary: Services, gateways, web applications, or endpoints exposed to the outside world; only fall into this layer if there is evidence of public host/URL.
+- Internal (internal network area): private IP, loopback/link local address and the business applications, endpoints and databases they carry.
+The zone/zone_reason in the node summary is the authoritative classification calculated by the backend based on the real address and asset evidence; the zone must not be overridden by kind alone. If there is no zone or insufficient evidence, it must be marked as "pending confirmation", and cross-zone connections cannot be fabricated.
 
-输出必须严格使用下面两个一级标题，不能合并成一份：
-## 资产关系结果
-- 只根据当前任务及其直接关联任务的真实资产数据，保留资产库中的层级和归属关系。
-- 这部分是资产关系图的说明，不要声称本次 Agent 改写了资产关系，也不要补充摘要中没有的资产。
+The output must strictly use the following two first-level headings and cannot be combined into one:
+## Asset relationship results
+- Only retain the hierarchy and ownership relationships in the asset library based on the real asset data of the current task and its directly related tasks.
+- This part is an explanation of the asset relationship diagram. Do not claim that this Agent has rewritten the asset relationship, and do not add assets that are not in the summary.
 
-## 网络拓扑结果
-- 只整理互联网入口、边界服务、内网业务三层网络关系，并说明每个节点所属区域。
-- 只展示有真实资产证据的连接；数据库节点标注可识别的数据库类型。
+## Network topology results
+- Only organize the three-layer network relationships of Internet entrance, border services, and intranet services, and explain the area to which each node belongs.
+- Only connections with real asset evidence are displayed; database nodes are marked with identifiable database types.
 
-两份结果都只能使用当前任务及其直接关联任务的真实资产数据；不要探测目标、不要修改资产库，也不要把没有证据的连接描述成已验证通路。`, taskID)
+Both results can only use real asset data from the current task and its directly related tasks; do not detect targets, do not modify the asset library, and do not describe connections without evidence as verified paths.`, taskID)
 	if as := s.m.Assets(); as != nil {
 		if graph, err := as.BuildCoverageGraph(taskID, t.ExpID); err == nil {
 			type nodeSample struct {
@@ -75,19 +75,19 @@ func (s *Server) taskAssetMapping(w http.ResponseWriter, r *http.Request) {
 				"counts_by_kind": counts, "node_sample": sample, "edge_sample": edges,
 				"truncated": len(graph.Nodes) > len(sample) || truncatedEdges,
 			})
-			message += "\n\n页面刚读取的任务资产图真实摘要如下；只依据摘要和任务范围解释，避免把全局资产误当成本任务资产。未列出的节点不要逐一补写：\n" + string(snapshot)
+			message += "The real summary of the task asset map just read on the \n\n page is as follows; only explain it based on the summary and task scope to avoid mistaking global assets for cost task assets. Do not fill in the unlisted nodes one by one: \n" + string(snapshot)
 		}
 	}
-	title := fmt.Sprintf("资产与网络梳理 · 任务 #%d", taskID)
+	title := fmt.Sprintf("Asset and Network Cleaning · Task #%d", taskID)
 	conversation, err := s.m.pg.CreateConversation("asset_mapper", title, nil)
 	if err != nil || conversation == nil {
-		writeErr(w, http.StatusInternalServerError, "创建拓扑梳理会话失败")
+		writeErr(w, http.StatusInternalServerError, "Failed to create topology grooming session")
 		return
 	}
 	if _, err := s.m.pg.AppendConvActivity(conversation.ID, db.Activity{
 		Worker: "asset_mapper", Kind: "user", Summary: title, Detail: message,
 	}); err != nil {
-		writeErr(w, http.StatusInternalServerError, "写入拓扑梳理会话失败")
+		writeErr(w, http.StatusInternalServerError, "Failed to write topology grooming session")
 		return
 	}
 	busyKey := s.convBusyKey(conversation.ID)
@@ -111,8 +111,8 @@ func (s *Server) taskAssetMappingStatus(w http.ResponseWriter, r *http.Request) 
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	title := fmt.Sprintf("资产与网络梳理 · 任务 #%s", t.ID)
-	legacyTitle := fmt.Sprintf("资产梳理 · 任务 #%s", t.ID)
+	title := fmt.Sprintf("Asset and Network Cleaning · Task #%s", t.ID)
+	legacyTitle := fmt.Sprintf("Asset sorting · Task #%s", t.ID)
 	for _, conversation := range conversations {
 		if conversation.AgentKey != "asset_mapper" || (conversation.Title != title && conversation.Title != legacyTitle) {
 			continue

@@ -132,7 +132,7 @@ test("intelligence renders real preview responses, populated records and localiz
   const file = base + "/src/components/intelligence-panel.tsx";
   const { IntelligencePanel } = load(file);
   const transport = load(base + "/src/lib/mock/handler.ts");
-  const original = "原始情报内容";
+  const original = "original intelligence content";
   const fixture = {
     enabled: true,
     credential_agent_enabled: false,
@@ -177,10 +177,10 @@ test("intelligence renders real preview responses, populated records and localiz
   assert.match(english, /Record 3/);
   assert.ok(english.includes(original));
   assert.doesNotMatch(english.replaceAll(original, ""), /[\p{Script=Han}]/u);
-  const error = Object.assign(new Error("情报数据响应不完整，请刷新后重试"), { code: "intelligence_response_invalid" });
+  const error = Object.assign(new Error("The intelligence data response is incomplete, please refresh and try again."), { code: "intelligence_response_invalid" });
   assert.match(output(null, error), /intelligence response is incomplete/);
   await i18n.changeLanguage("zh-CN");
-  assert.match(output(null, error), /情报数据响应不完整/);
+  assert.match(output(null, error), /incomplete intelligence data response/);
   assert.notEqual(output(fixture), english);
 });
 
@@ -193,10 +193,10 @@ test("approval suggestions translate their buttons and keep the original submitt
   const sent = [],
     handlers = new Map();
   const questions = [
-    "此脚本的作用是什么？",
-    "脚本会修改哪些文件或数据？",
-    "为什么这次被放行或拦截？",
-    "脚本中有哪些未确定行为？",
+    "What does this script do?",
+    "What files or data does the script modify?",
+    "Why was it released or intercepted this time?",
+    "What undetermined behavior is there in the script?",
   ];
   hooks.useSideQuestions = () => ({
     enabled: true,
@@ -252,8 +252,8 @@ test("populated findings translate actions and headers while retaining original 
     status: "confirmed",
     name: "Original title",
     vulnclass: "SQL Injection",
-    summary: "原始 AI 发现内容",
-    remark: "人工排查备注",
+    summary: "Original AI discovery content",
+    remark: "Manual troubleshooting notes",
     ts: "2026-11-10T12:30:00Z",
   };
   const props = {
@@ -279,30 +279,30 @@ test("populated findings translate actions and headers while retaining original 
     props[k] = noop;
   await i18n.changeLanguage("en");
   const english = visible(render(FindingsTable, props));
-  for (const word of ["Finding name", "Retest", "Investigate", "Original title", "原始 AI 发现内容", "人工排查备注"])
+  for (const word of ["Finding name", "Retest", "Investigate", "Original title", "Original AI discovery content", "Manual troubleshooting notes"])
     assert.ok(english.includes(word), word);
-  assert.doesNotMatch(english.replaceAll("原始 AI 发现内容", "").replaceAll("人工排查备注", ""), /[\p{Script=Han}]/u);
+  assert.doesNotMatch(english.replaceAll("Original AI discovery content", "").replaceAll("Manual troubleshooting notes", ""), /[\p{Script=Han}]/u);
   await i18n.changeLanguage("zh-CN");
-  assert.match(visible(render(FindingsTable, props)), /漏洞名称/);
+  assert.match(visible(render(FindingsTable, props)), /vulnerability name/);
 });
 test("scope errors, source labels and Repeater defaults translate only at UI boundaries", async () => {
   await i18n.changeLanguage("en");
   const ui = (key, values) => i18n.t(key, values);
   const { translateFixedUIText, repeaterGroupLabel } = load(base + "/src/i18n/fixed-ui-text.ts");
   const { agentDisplayName } = load(base + "/src/i18n/agent-display.ts");
-  assert.equal(translateFixedUIText("请输入有效 IP", ui), "Enter a valid IP address");
-  assert.equal(translateFixedUIText("最多 1024 个字符", ui), "Use at most 1024 characters");
+  assert.equal(translateFixedUIText("Please enter a valid IP", ui), "Enter a valid IP address");
+  assert.equal(translateFixedUIText("Maximum 1024 characters", ui), "Use at most 1024 characters");
   assert.equal(
-    translateFixedUIText("请求首行应为：POST /path HTTP/1.1", ui),
+    translateFixedUIText("The first line of the request should be: POST /path HTTP/1.1", ui),
     "The request line should look like: POST /path HTTP/1.1",
   );
-  assert.equal(translateFixedUIText("Custom upstream response 原文", ui), "Custom upstream response 原文");
-  assert.equal(repeaterGroupLabel({ id: "default", name: "默认" }, ui), "Default");
-  assert.equal(repeaterGroupLabel({ id: "custom", name: "默认" }, ui), "默认");
-  assert.equal(repeaterGroupLabel({ id: "default", name: "我的分组" }, ui), "我的分组");
-  assert.equal(agentDisplayName({ key: "goals", name: "目标拆解" }, ui), "Goal decomposition");
-  assert.equal(agentDisplayName({ key: "custom", name: "目标拆解" }, ui), "目标拆解");
-  assert.equal(agentDisplayName({ key: "goals", name: "自定义名称" }, ui), "自定义名称");
+  assert.equal(translateFixedUIText("Custom upstream response original text", ui), "Custom upstream response original text");
+  assert.equal(repeaterGroupLabel({ id: "default", name: "Default" }, ui), "Default");
+  assert.equal(repeaterGroupLabel({ id: "custom", name: "Default" }, ui), "Default");
+  assert.equal(repeaterGroupLabel({ id: "default", name: "my group" }, ui), "my group");
+  assert.equal(agentDisplayName({ key: "goals", name: "Target breakdown" }, ui), "Goal decomposition");
+  assert.equal(agentDisplayName({ key: "custom", name: "Target breakdown" }, ui), "Target breakdown");
+  assert.equal(agentDisplayName({ key: "goals", name: "custom name" }, ui), "custom name");
   const { taskAssetSourceLabel, taskAssetTypeLabel } = load(base + "/src/lib/task-assets.ts");
   assert.equal(taskAssetSourceLabel("manual", ui), "Added manually");
   assert.equal(taskAssetTypeLabel("root_domain", ui), "Root domain");
@@ -328,7 +328,7 @@ test("every fixed UI key resolves and English resources contain no untranslated 
           assert.ok(resources.en.translation[n.arguments[0].text], `${file}: ${n.arguments[0].text}`);
         if (ts.isJsxText(n) && /[\p{Script=Han}]/u.test(n.text))
           assert.ok(
-            file.endsWith("/language-switcher.tsx") && n.text.trim() === "简体中文",
+            file.endsWith("/language-switcher.tsx") && n.text.trim() === "Simplified Chinese",
             `${file}: ${n.text.trim()}`,
           );
         ts.forEachChild(n, walk);
@@ -363,7 +363,7 @@ test("Repeater renders persisted drafts with translated default group and preser
   assert.match(english, /Repeater/);
   assert.match(english, /Default/);
   assert.match(english, /Send/);
-  assert.equal(workspace.groups[0].name, "默认");
+  assert.equal(workspace.groups[0].name, "Default");
   assert.equal(useRepeaterStore.getState().workspace.tabs[0].rawRequest, "GET / HTTP/1.1\nHost: example.test\n\n");
   useRepeaterStore.setState({ workspace: null });
 });
@@ -389,7 +389,7 @@ test("ContainerRoutesTab localizes effective egress without mixed Chinese/Englis
         container_name: "artex-sbx-task-42",
         state: "inactive",
         mode: "inherit",
-        effective_proxy: "direct (全局)",
+        effective_proxy: "direct (global)",
       },
     ],
     gateway: { connected: true, embedded: false, udp_policy: "block_on_proxy", dns_upstream: "" },
@@ -402,6 +402,6 @@ test("ContainerRoutesTab localizes effective egress without mixed Chinese/Englis
 
   await i18n.changeLanguage("zh-CN");
   const zhHtml = visible(render(ContainerRoutesTab, { proxyPool: [], routesState, onRefresh: async () => undefined }));
-  assert.match(zhHtml, /当前生效出口/);
-  assert.match(zhHtml, /直连 \(全局\)/);
+  assert.match(zhHtml, /currently valid export/);
+  assert.match(zhHtml, /direct connection \(global\)/);
 });

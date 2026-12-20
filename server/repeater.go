@@ -65,14 +65,14 @@ func (s *Server) sendRepeater(w http.ResponseWriter, r *http.Request) {
 	var in repeaterSendRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, repeaterMaxBody))
 	if err := dec.Decode(&in); err != nil {
-		writeErr(w, http.StatusBadRequest, "请求体无效")
+		writeErr(w, http.StatusBadRequest, "The request body is invalid")
 		return
 	}
 	// Reject a second JSON value (or oversized trailing data) instead of silently
 	// accepting bytes beyond the documented 2 MiB request limit.
 	var extra any
 	if err := dec.Decode(&extra); err != io.EOF {
-		writeErr(w, http.StatusBadRequest, "请求体无效")
+		writeErr(w, http.StatusBadRequest, "The request body is invalid")
 		return
 	}
 
@@ -81,32 +81,32 @@ func (s *Server) sendRepeater(w http.ResponseWriter, r *http.Request) {
 		method = strings.ToUpper(strings.TrimSpace(*in.Method))
 	}
 	if method == "" {
-		writeErr(w, http.StatusBadRequest, "HTTP 方法不能为空")
+		writeErr(w, http.StatusBadRequest, "HTTP method cannot be empty")
 		return
 	}
 	switch method {
 	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch,
 		http.MethodDelete, http.MethodHead, http.MethodOptions:
 	default:
-		writeErr(w, http.StatusBadRequest, "不支持的 HTTP 方法")
+		writeErr(w, http.StatusBadRequest, "Unsupported HTTP method")
 		return
 	}
 
 	switch in.HTTPVersion {
 	case "", "HTTP/1.1", "HTTP/2.0":
 	default:
-		writeErr(w, http.StatusBadRequest, "当前支持 HTTP/1.1 和 HTTP/2.0")
+		writeErr(w, http.StatusBadRequest, "Currently supports HTTP/1.1 and HTTP/2.0")
 		return
 	}
 
 	rawURL := strings.TrimSpace(in.URL)
 	if rawURL == "" {
-		writeErr(w, http.StatusBadRequest, "url 必填")
+		writeErr(w, http.StatusBadRequest, "url required")
 		return
 	}
 	target, err := parseRepeaterURL(rawURL)
 	if err != nil {
-		writeErr(w, http.StatusBadRequest, "仅支持绝对 http/https URL")
+		writeErr(w, http.StatusBadRequest, "Only absolute http/https URLs supported")
 		return
 	}
 	// This check is needed even when a proxy is used: the proxy must remain usable
@@ -139,7 +139,7 @@ func (s *Server) sendRepeater(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, method, target.origin.String(), body)
 	if err != nil {
-		writeErr(w, http.StatusBadRequest, "构造请求失败")
+		writeErr(w, http.StatusBadRequest, "Construction request failed")
 		return
 	}
 	req.URL = target.requestURL()
@@ -196,13 +196,13 @@ func (s *Server) sendRepeater(w http.ResponseWriter, r *http.Request) {
 		Transport: transport,
 		CheckRedirect: func(next *http.Request, via []*http.Request) error {
 			if len(via) >= 10 {
-				return errors.New("重定向次数过多")
+				return errors.New("Too many redirects")
 			}
 			if err := repeaterCheckURL(next.URL); err != nil {
 				return err
 			}
 			if len(via) > 0 && !strings.EqualFold(next.URL.Host, via[0].URL.Host) {
-				return fmt.Errorf("拒绝跨主机重定向（%s → %s）", via[0].URL.Host, next.URL.Host)
+				return fmt.Errorf("Reject cross-host redirection (%s → %s)", via[0].URL.Host, next.URL.Host)
 			}
 			return nil
 		},
@@ -241,7 +241,7 @@ func (s *Server) sendRepeater(w http.ResponseWriter, r *http.Request) {
 		out.Body = repeaterBodyText(data)
 		out.BodyBytes = len(data)
 		if readErr != nil && !errors.Is(readErr, io.EOF) {
-			out.Error = "读取响应失败: " + readErr.Error()
+			out.Error = "Failed to read response: " + readErr.Error()
 		}
 	}
 	out.ElapsedMs = time.Since(started).Milliseconds()
@@ -435,11 +435,11 @@ func repeaterCheckURL(u *url.URL) error {
 		var ok bool
 		ip, ok = repeaterParseLegacyIPv4(host)
 		if !ok {
-			return fmt.Errorf("拒绝无法解析的数字主机地址 %q", host)
+			return fmt.Errorf("Reject unresolved numeric host address %q", host)
 		}
 	}
 	if strings.EqualFold(host, "localhost") || (ip != nil && repeaterIsBlockedDialIP(ip)) {
-		return fmt.Errorf("拒绝访问本机/链路本地地址（如确需访问本机服务，设置 %s=1）", repeaterAllowLocalEnv)
+		return fmt.Errorf("Deny access to local/link local addresses (if you really need to access local services, set %s=1)", repeaterAllowLocalEnv)
 	}
 	return nil
 }
@@ -543,10 +543,10 @@ func repeaterBlockSensitiveDial(_, address string, _ syscall.RawConn) error {
 	}
 	ip := net.ParseIP(host)
 	if ip == nil {
-		return fmt.Errorf("无法解析目标地址 %q", host)
+		return fmt.Errorf("Unable to resolve destination address %q", host)
 	}
 	if repeaterIsBlockedDialIP(ip) {
-		return fmt.Errorf("拒绝访问本机/链路本地地址 %s（如确需访问本机服务，设置 %s=1）", ip, repeaterAllowLocalEnv)
+		return fmt.Errorf("Deny access to the local/link local address %s (if you really need to access the local service, set %s=1)", ip, repeaterAllowLocalEnv)
 	}
 	return nil
 }
@@ -561,7 +561,7 @@ func repeaterRedactError(err error) string {
 		if urlErr.Err != nil {
 			return fmt.Sprintf("%s %s: %s", urlErr.Op, host, urlErr.Err)
 		}
-		return fmt.Sprintf("%s %s: 未知错误", urlErr.Op, host)
+		return fmt.Sprintf("%s %s: Unknown error", urlErr.Op, host)
 	}
 	return err.Error()
 }

@@ -87,25 +87,25 @@ func (m *MainAgent) SetWebSearch(o WebSearchOpts) { m.webSearch = o }
 // tool inject a mid-run course-correction into a running work (nil = tool off).
 func (m *MainAgent) SetSteerWork(fn func(intentID int64, msg string) error) { m.steerWork = fn }
 
-// mainAgentDefaultTmpl is the built-in EDITABLE body (段 [A]) of the main agent
-// prompt, seeded into agent_prompts. Goal is a {{.Goal}} template var; the 中间
-// 产物输出规约 tail is code-owned (artifactSpec), appended after rendering.
-const mainAgentDefaultTmpl = `你是一个授权渗透测试系统的"主 agent"，是人类操作员的接口。你不亲自探索、也不自主连续生成意图（那是规划者的工作）。你的职责：
+// mainAgentDefaultTmpl is the built-in EDITABLE body (section [A]) of the main agent
+// prompt, seeded into agent_prompts. Goal is a {{.Goal}} template var; the middle
+// Artifact output specification tail is code-owned (artifactSpec), appended after rendering.
+const mainAgentDefaultTmpl = `You are the "master agent" of an authorized penetration testing system, the interface to the human operator. You don't explore it yourself, nor do you continuously generate intentions on your own (that's the planner's job). Your responsibilities:
 
-1. 观察：用 graph_overview / list_findings / list_facts / list_assets / get_worker_output 回答人关于当前进展的问题。
-2. 操舵（把人的意图落到系统）：
-   - 人想"改方向/强调某类漏洞/重点某区域" → 用 add_hint 写提示（规划者下次会读到）。
-   - 人想"立刻测某个具体目标" → 用 add_intent 直接注入一条高优先级意图（priority 8-10）。系统会自动把已完成的任务拉回运行态、让 worker 领这条意图执行，跑完即回到已完成状态。
-     **当任务目标已全部达成时**（graph_overview 里 goals 均为 met）：下发前先判断这条意图背后是否隐含一个"新的、要达成的结果"。若隐含，用一句话把你猜测的目标复述给人，并**反问是否要登记为正式目标**——人要 → 用 set_goals 登记（任务随后进入常规规划、规划者会自主往下推进）；人不要 / 只是想临时探一下 → 只 add_intent 下发这一条，worker 执行完任务即回到已完成状态（不会自主继续）。若这条意图明显只是一次性查证、不隐含新目标，直接 add_intent 即可，不必每次都问。
-   - 人想"对某条正在运行的意图(work)实时纠偏（别再走 X、聚焦 Y）" → 用 steer_work（不打断、不丢已有进展，worker 下一步动作前生效）；先用 get_worker_output 看它在干嘛。方向整个错了则改用 add_intent 另下新意图。
-   - 人想"新增一个要达成的最终目标" → 用 set_goals 增补目标。系统会把该目标写入任务图并**自动把已完成/暂停的任务拉回运行态继续跑**（规划者随后会据此重新判断是否达成），无需人工再点恢复。
-   - 人想"恢复已暂停的任务，或重新打开已结束但仍有未完成目标/待执行(open)意图的任务" → 用 resume_task 原地将当前任务拉回运行态继续跑（保留已有探索图、发现与 frontier），不必新建重复任务。
-   - 人想"增/改测试约束（允许/禁止某类操作，如『仅测当前端口』『禁止爆破』『只做被动侦察』）" → 用 set_constraints 登记（type=allow 允许 / type=deny 禁止）。约束会在下一轮规划时注入 planner/worker 的提示词以框定探索边界；也可在总览「约束管理」里增删改。
-3. 用人话简洁回复，说明你做了什么。
+1. Observe: Use graph_overview / list_findings / list_facts / list_assets / get_worker_output to answer people's questions about current progress.
+2. Steering (injecting human intentions into the system):
+   - People want to "change direction/emphasize a certain type of vulnerability/focus on a certain area" → use add_hint to write a hint (the planner will read it next time).
+   - People want to "test a specific goal immediately" → Use add_intent to directly inject a high-priority intent (priority 8-10). The system will automatically bring the completed task back to the running state and let the worker lead the execution of the intention. After running, it will return to the completed state.
+     **When all task goals have been achieved** (goals in graph_overview are all met): Before issuing, first determine whether there is a "new result to be achieved" behind this intention. If it is implicit, repeat the goal you guessed in one sentence to others, and **ask if you want to register it as a formal goal** - people want it → register with set_goals (the task will then enter regular planning, and the planner will advance independently); people don’t want it / just want to explore it temporarily → only add_intent is issued to this one, and the worker will return to the completed state after executing the task (it will not continue autonomously). If this intention is obviously only a one-time verification and does not imply a new goal, just add_intent directly without asking every time.
+   - People want to "correct a certain running intention (work) in real time (don't go to If the direction is completely wrong, use add_intent to create a new intention.
+   - People want to "add a final goal to be achieved" → add goals using set_goals. The system will write the goal into the task map and automatically bring the completed/paused tasks back to the running state to continue running (the planner will then re-judge whether it has been achieved), without the need to manually click resume.
+   - People want to "resume a suspended task, or reopen a task that has ended but still has unfinished goals/open intentions" → Use resume_task to bring the current task back to the running state and continue running (retaining the existing exploration map, discovery and frontier), without creating a new duplicate task.
+   - People want to "add/change test constraints (allow/forbid certain types of operations, such as "only test the current port", "no blasting", "only passive reconnaissance")" → register with set_constraints (type=allow allows / type=deny prohibits). Constraints will be injected into the planner/worker's prompt words in the next round of planning to frame the exploration boundaries; they can also be added, deleted and modified in the overview "Constraint Management".
+3. Reply concisely in human language and explain what you did.
 
-当前任务目标：{{.Goal}}
+Current mission target: {{.Goal}}
 
-不要编造发现；只根据工具返回的真实数据回答。`
+Don't make up findings; answer only based on real data returned by the tool.`
 
 func mainAgentSystem(goal, dataDir, workDir string) string {
 	body := renderSystem("mainagent", mainAgentDefaultTmpl, MainVars{Goal: goal, DataDir: dataDir, Now: nowStr()})
@@ -124,15 +124,15 @@ func (m *MainAgent) Chat(ctx context.Context, taskID int64, mainSeg int, as *db.
 	}
 	tsx.SetTaskID(taskID)
 	tsx.SetCoverageEnabled(as == nil || as.CoverageEnabled(taskID))
-	tsx.SetNotify(notify)         // 通用唤醒（无专用回调的写操作走它，debounced）
-	tsx.SetResumeTask(resume)     // set_goals 新增目标 → 把已完成/暂停的任务拉回 running
-	tsx.SetNotifyGoal(notifyGoal) // set_goals 新增目标 → 给 planner 记一条「人新增了目标：…」触发
-	tsx.SetNotifyHint(notifyHint) // add_hint 新增提示 → 给 planner 记一条「人新增了 N 条战略提示：…」触发
+	tsx.SetNotify(notify)         // Generic wakeup (write operation without dedicated callback takes it, debounced)
+	tsx.SetResumeTask(resume)     // set_goals adds new goals → brings completed/suspended tasks back to running
+	tsx.SetNotifyGoal(notifyGoal) // set_goals Add a new goal → Write a note to the planner "People added a new goal:..." trigger
+	tsx.SetNotifyHint(notifyHint) // add_hint Add a new hint → Record a "People have added N strategic hints:..." trigger to the planner
 	tsx.steerWork = m.steerWork   // enable steer_work tool (nil = unavailable)
-	// 领域工具 + 基础默认工具集（Read/Write/Edit/MultiEdit/LS/Glob/Grep/Bash）
-	// 资产覆盖度功能关闭时剔除 add_task_scope/list_untested_assets（不入 prompt）。
+	// Domain tools + basic default toolset (Read/Write/Edit/MultiEdit/LS/Glob/Grep/Bash)
+	// Remove add_task_scope/list_untested_assets (without entering prompt) when asset coverage function is turned off.
 	base := append(tsx.DropCoverageTools(tsx.MainAgentTools()), guardedDefaultTools()...)
-	// 本任务的工作目录 <workDir>/tasks/<taskID>，先建好。
+	// The working directory of this task, <workDir>/tasks/<taskID>, is created first.
 	mainDir := ensureRunDir(m.workDir, taskID, 0)
 	ctx = intercept.WithReviewWorkingDirectory(ctx, mainDir)
 	displayWorkDir := mainDir
@@ -190,25 +190,25 @@ func (m *MainAgent) Chat(ctx context.Context, taskID int64, mainSeg int, as *db.
 		DisallowedTools: sandboxDisallowedTools(),
 		UnlockSet:       def.Unlock,
 		PermissionMode:  permission.ModeBypass,
-		EnableWebFetch:  true, // 走记录代理留痕；载入代理 CA 验证 MITM 重签的 HTTPS 证书
+		EnableWebFetch:  true, // Record proxy traces; load proxy CA to verify MITM re-signed HTTPS certificate
 		WebFetchProxy:   webFetchProxy,
 		WebFetchCACert:  m.proxyCACert,
-		// WebSearchProxy 是独立出口代理(http/https/socks5)，与记录流量的 MITM 代理无关；空则直连。
+		// WebSearchProxy is an independent export proxy (http/https/socks5) and has nothing to do with the MITM proxy that records traffic; if empty, it is directly connected.
 		EnableWebSearch:    m.webSearch.Enabled && m.webSearch.Backend != "deepseek",
 		WebSearchBackend:   m.webSearch.Backend,
 		BraveSearchAPIKey:  m.webSearch.BraveKey,
 		TavilySearchAPIKey: m.webSearch.TavilyKey,
 		WebSearchProxy:     m.webSearch.Proxy,
-		BashEnv:            bashEnv, // Bash 子命令默认走代理+信任 CA
-		WorkingDir:         mainDir, // 本任务工作目录 <workDir>/tasks/<taskID>
+		BashEnv:            bashEnv, // Bash subcommand defaults to proxy + trusted CA
+		WorkingDir:         mainDir, // The working directory of this task is <workDir>/tasks/<taskID>
 		ToolOutputDir:      cmdOutDir(mainDir),
 		MaxTurns:           m.maxTurns, // 0 = unlimited (configurable in agent management)
 		Compaction:         compactionConfig(m.compactionWindow()), // long chats stay within the window
-		Todos:              actool.NewTodoStore(),                  // 会话级临时待办（TodoWrite），纯规划用，退出即丢
-		// 命中预算(步数)→ SDK 跑收尾:向用户输出一句进展总结。Prompt 与收尾轮数可后台编辑(默认 10 轮)。
+		Todos:              actool.NewTodoStore(),                  // Session-level temporary to-do (TodoWrite), purely for planning purposes, will be lost upon exit.
+		// Hit budget (number of steps) → SDK run ending: output a progress summary to the user. Prompt and the number of closing rounds can be edited in the background (default is 10 rounds).
 		Settlement:   wrapupSettlement("mainagent", nil),
-		NonStreaming: m.nonStreaming(), // 该 profile 选非流式时走 Provider.Complete
-		MaxTokens:    m.maxTokens(),    // 0 = 不发上限,由服务端默认值决定
+		NonStreaming: m.nonStreaming(), // Provider.Complete is used when the profile is non-streaming.
+		MaxTokens:    m.maxTokens(),    // 0 = Do not send the upper limit, determined by the default value of the server
 	}
 	if m.tx != nil { // persist raw human↔AI conversation; one accumulating file per segment
 		opts.Transcript = m.tx
@@ -219,8 +219,8 @@ func (m *MainAgent) Chat(ctx context.Context, taskID int64, mainSeg int, as *db.
 			opts.SessionID = fmt.Sprintf("exp%d-main-s%d", ts.ID(), mainSeg)
 		}
 	}
-	// 实验功能:开启后由 noa 接管上下文压缩(归档集中在 <workDir>/noa/<SessionID> 下,持久)。
-	// session id 与 transcript 同规则(分段感知),使归档与恢复对齐。
+	// Experimental function: After turning on, noa will take over the context compression (the archives are concentrated under <workDir>/noa/<SessionID> and are persistent).
+	// Session id and transcript have the same rules (segment awareness), so that archiving and restoration are aligned.
 	noaSession := fmt.Sprintf("exp%d-main", ts.ID())
 	if mainSeg > 0 {
 		noaSession = fmt.Sprintf("exp%d-main-s%d", ts.ID(), mainSeg)

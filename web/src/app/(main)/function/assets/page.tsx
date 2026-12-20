@@ -431,7 +431,7 @@ function AssetsContent() {
           </TabsList>
         </div>
 
-        {/* 企业 */}
+        {/* enterprise */}
         <TabsContent value="company" className="mt-0 flex min-h-0 flex-1 flex-col">
           <Card className="flex min-h-0 flex-1 flex-col overflow-hidden py-0">
             <div className="min-h-0 flex-1 overflow-auto">
@@ -554,7 +554,7 @@ function AssetsContent() {
           </Card>
         </TabsContent>
 
-        {/* 根域名 */}
+        {/* root domain name */}
         <TabsContent value="root_domain" className="mt-0 flex min-h-0 flex-1 flex-col gap-2">
           {searchBox}
           <AssetCard
@@ -644,7 +644,7 @@ function AssetsContent() {
           </AssetCard>
         </TabsContent>
 
-        {/* 子域名 */}
+        {/* subdomain */}
         <TabsContent value="subdomain" className="mt-0 flex min-h-0 flex-1 flex-col gap-2">
           {searchBox}
           <AssetCard
@@ -693,7 +693,7 @@ function AssetsContent() {
           </AssetCard>
         </TabsContent>
 
-        {/* 应用 */}
+        {/* Application */}
         <TabsContent value="app" className="mt-0 flex min-h-0 flex-1 flex-col gap-2">
           {searchBox}
           <AssetCard
@@ -740,7 +740,7 @@ function AssetsContent() {
           </AssetCard>
         </TabsContent>
 
-        {/* 服务 */}
+        {/* service */}
         <TabsContent value="service" className="mt-0 flex min-h-0 flex-1 flex-col gap-2">
           {searchBox}
           <AssetCard
@@ -847,7 +847,7 @@ function AssetsContent() {
           </AssetCard>
         </TabsContent>
 
-        {/* 接口 */}
+        {/* interface */}
         <TabsContent value="endpoint" className="mt-0 flex min-h-0 flex-1 flex-col gap-2">
           {searchBox}
           <AssetCard
@@ -1121,8 +1121,8 @@ function CompanyAvatar({ name, logo }: { name: string; logo?: string }) {
   );
 }
 
-// 后端返回的 warnings 说的是既有数据问题（不是本次提交的行有错），保存本身已经
-// 成功。给更长的停留时间，因为它需要用户去处理具体的资产，扫一眼标题不够。
+// The warnings returned by the backend refer to existing data problems (not errors in the rows submitted this time), and the save itself has been
+// Success. Give longer dwell time because it requires the user to deal with the specific asset and glancing at the title is not enough.
 function showScopeWarnings(warnings?: string[]) {
   for (const warning of warnings ?? []) {
     toast.warning(warning, { duration: 15000 });
@@ -1141,7 +1141,7 @@ function savedScopeText(company: Company): string {
     .join("\n");
 }
 
-// 新增企业使用与任务、LLM 编辑一致的右侧抽屉。
+// Added a right drawer for enterprise use that is consistent with task and LLM editing.
 function CompanyDialog({ onSaved }: { onSaved: () => void }) {
   const { ui } = useUITranslation();
 
@@ -1223,7 +1223,7 @@ function CompanyDialog({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-// 编辑（覆盖）资产范围弹窗
+// Edit (overwrite) asset range pop-up window
 function EditScopeDialog({ company, onSaved }: { company: Company; onSaved: () => void }) {
   const { ui } = useUITranslation();
 
@@ -1309,7 +1309,7 @@ function EditScopeDialog({ company, onSaved }: { company: Company; onSaved: () =
   );
 }
 
-// 追加资产范围弹窗
+// Add asset range pop-up window
 function AppendScopeDialog({ company, onSaved }: { company: Company; onSaved: () => void }) {
   const { ui } = useUITranslation();
 

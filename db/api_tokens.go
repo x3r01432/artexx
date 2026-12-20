@@ -91,17 +91,17 @@ type APITokenInput struct {
 func NormalizeAPITokenInput(in APITokenInput) (APITokenInput, error) {
 	in.Name = strings.Join(strings.Fields(in.Name), " ")
 	if in.Name == "" {
-		return in, fmt.Errorf("%w: 名称不能为空", ErrAPITokenInvalid)
+		return in, fmt.Errorf("%w: name cannot be empty", ErrAPITokenInvalid)
 	}
 	if utf8.RuneCountInString(in.Name) > MaxAPITokenNameRunes {
-		return in, fmt.Errorf("%w: 名称最多 %d 个字符", ErrAPITokenInvalid, MaxAPITokenNameRunes)
+		return in, fmt.Errorf("%w: The name can be up to %d characters long", ErrAPITokenInvalid, MaxAPITokenNameRunes)
 	}
 	seen := map[string]bool{}
 	scopes := make([]string, 0, len(in.Scopes))
 	for _, s := range in.Scopes {
 		s = strings.TrimSpace(s)
 		if s != APIScopeRead && s != APIScopeTaskCreate && s != APIScopeTaskControl {
-			return in, fmt.Errorf("%w: 未知的权限范围 %q", ErrAPITokenInvalid, s)
+			return in, fmt.Errorf("%w: Unknown permission scope %q", ErrAPITokenInvalid, s)
 		}
 		if !seen[s] {
 			seen[s] = true
@@ -109,7 +109,7 @@ func NormalizeAPITokenInput(in APITokenInput) (APITokenInput, error) {
 		}
 	}
 	if len(scopes) == 0 {
-		return in, fmt.Errorf("%w: 至少选择一个权限范围", ErrAPITokenInvalid)
+		return in, fmt.Errorf("%w: Select at least one permission range", ErrAPITokenInvalid)
 	}
 	sort.Strings(scopes)
 	in.Scopes = scopes
@@ -117,7 +117,7 @@ func NormalizeAPITokenInput(in APITokenInput) (APITokenInput, error) {
 	companies := make([]int64, 0, len(in.CompanyIDs))
 	for _, id := range in.CompanyIDs {
 		if id <= 0 {
-			return in, fmt.Errorf("%w: 企业 id 无效", ErrAPITokenInvalid)
+			return in, fmt.Errorf("%w: Invalid enterprise id", ErrAPITokenInvalid)
 		}
 		if !seenCompany[id] {
 			seenCompany[id] = true
@@ -125,16 +125,16 @@ func NormalizeAPITokenInput(in APITokenInput) (APITokenInput, error) {
 		}
 	}
 	if len(companies) > MaxAPITokenCompanies {
-		return in, fmt.Errorf("%w: 最多限定 %d 个企业", ErrAPITokenInvalid, MaxAPITokenCompanies)
+		return in, fmt.Errorf("%w: Maximum limit is %d companies", ErrAPITokenInvalid, MaxAPITokenCompanies)
 	}
 	sort.Slice(companies, func(i, j int) bool { return companies[i] < companies[j] })
 	in.CompanyIDs = companies
 	if in.MaxActiveTasks < 0 || in.MaxActiveTasks > MaxAPITokenLimit ||
 		in.MaxTasksPerHour < 0 || in.MaxTasksPerHour > MaxAPITokenLimit {
-		return in, fmt.Errorf("%w: 限额必须在 0 到 %d 之间", ErrAPITokenInvalid, MaxAPITokenLimit)
+		return in, fmt.Errorf("%w: The limit must be between 0 and %d", ErrAPITokenInvalid, MaxAPITokenLimit)
 	}
 	if in.ExpiresAt != nil && !in.ExpiresAt.After(time.Now()) {
-		return in, fmt.Errorf("%w: 过期时间必须晚于当前时间", ErrAPITokenInvalid)
+		return in, fmt.Errorf("%w: The expiration time must be later than the current time", ErrAPITokenInvalid)
 	}
 	return in, nil
 }

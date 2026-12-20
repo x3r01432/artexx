@@ -13,13 +13,13 @@ func TestSeedIntentAsksForAFirstStep(t *testing.T) {
 	goal := "Take control of market.example.net control plane, achieve admin access to orders and billing"
 	got := seedIntentSummary(goal, "complete takeover")
 
-	if strings.HasPrefix(got, "完成任务目标") {
+	if strings.HasPrefix(got, "Complete mission objectives") {
 		t.Fatalf("seed intent still asks to complete the whole objective: %q", got)
 	}
-	if !strings.Contains(got, "起始侦察") {
+	if !strings.Contains(got, "Start reconnaissance") {
 		t.Fatalf("seed intent does not name the first step: %q", got)
 	}
-	if !strings.Contains(got, "不要试图在这一步完成整个目标") {
+	if !strings.Contains(got, "Don’t try to accomplish the entire goal in this step") {
 		t.Fatalf("seed intent does not bound the step: %q", got)
 	}
 	if !strings.Contains(got, "market.example.net") {
@@ -34,7 +34,7 @@ func TestSeedTargetHintPicksTheHost(t *testing.T) {
 	cases := map[string]string{
 		"Assess https://portal.example.com/login and report": "portal.example.com",
 		"Test example.org, all subdomains":                   "example.org",
-		"no host here":                                       "目标",
+		"no host here":                                       "target",
 	}
 	for in, want := range cases {
 		if got := seedTargetHint(in); got != want {

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "已存在的正式版本标签，例如 v0.3.15"
+        description: "Existing official version label, such as v0.3.15"
         required: true
         type: string
   push:
@@ -30,11 +30,11 @@ jobs:
           ARTEX_DOCKER_IMAGE: ${{ vars.ARTEX_DOCKER_IMAGE }}
         run: |
           if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "正式版本必须是 v主版本.次版本.修订号，例如 v0.3.15" >&2
+            echo "The official version must be v major version. minor version. revision number, such as v0.3.15" >&2
             exit 1
           fi
           if [[ ! "$ARTEX_DOCKER_IMAGE" =~ ^[a-z0-9][a-z0-9_-]*/[a-z0-9]+([._-][a-z0-9]+)*$ ]]; then
-            echo "请先配置 Actions 变量 ARTEX_DOCKER_IMAGE，格式为 Docker Hub 用户名/镜像名" >&2
+            echo "Please configure the Actions variable ARTEX_DOCKER_IMAGE first, in the format of Docker Hub user name/image name" >&2
             exit 1
           fi
           echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
@@ -45,7 +45,7 @@ jobs:
         id: commit
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-  # ① 前端静态导出（一次），产物给交叉编译各平台复用
+  # ① The front-end is statically exported (once), and the product is reused for cross-compilation platforms
   frontend:
     needs: prepare
     runs-on: ubuntu-latest
@@ -67,7 +67,7 @@ jobs:
           name: web-dist
           path: web/out
 
-  # ② 五平台交叉编译（内嵌前端）+ 打 zip
+  # ② Five-platform cross-compilation (embedded front-end) + zip
   binaries:
     needs: [prepare, frontend]
     runs-on: ubuntu-latest
@@ -98,8 +98,8 @@ jobs:
           ARTEX_BUILD_VERSION: ${{ needs.prepare.outputs.tag }}
           ARTEX_SKIP_FRONTEND: "1"
           ARTEX_SKIP_NPM_CI: "1"
-          # UPX 自解压 ELF 在部分 Linux 内核、虚拟化和安全策略下会崩溃。
-          # Release 使用 Go linker 裁剪和 zip 压缩，优先保证可移植性。
+          # UPX self-extracting ELF crashes under some Linux kernels, virtualization and security policies.
+          # Release uses Go linker cropping and zip compression to prioritize portability.
           ARTEX_COMPRESS: "0"
           ARTEX_PACKAGE: "1"
           ARTEX_PACKAGE_DIR: dist
@@ -112,14 +112,14 @@ jobs:
         with:
           name: pkg-${{ matrix.goos }}-${{ matrix.goarch }}
           path: "dist/*.zip"
-      # Linux 生二进制单独上传，供 docker job 复用（免在镜像里重编前端+Go）
+      # Linux raw binaries are uploaded separately for reuse by docker jobs (no need to reprogram the front end + Go in the image)
       - if: matrix.goos == 'linux'
         uses: actions/upload-artifact@v4
         with:
           name: bin-linux-${{ matrix.goarch }}
           path: dist/artex-linux-${{ matrix.goarch }}/artex
 
-  # ③ 汇总所有 zip → 创建 GitHub Release
+  # ③ Summarize all zips → Create GitHub Release
   release:
     needs: [prepare, binaries, docker-publish]
     runs-on: ubuntu-latest
@@ -156,10 +156,10 @@ jobs:
             target=$(jq -r '.targetCommitish // empty' /tmp/artex-release.json)
             if [[ "$draft" != "true" ]]; then
               if [[ "$target" == "$RELEASE_COMMIT" ]]; then
-                echo "该版本已发布且已指向当前提交，拒绝重复发布" >&2
+                echo "This version has been released and points to the current submission. Repeated release is refused" >&2
                 exit 1
               fi
-              echo "标签已移动到新提交，删除旧 Release 后重新创建 $RELEASE_TAG"
+              echo "The tag has been moved to a new commit, delete the old Release and recreate $RELEASE_TAG"
               gh release delete "$RELEASE_TAG" --yes
             fi
           elif ! grep -qi 'release not found\|HTTP 404' /tmp/artex-release.err; then
@@ -181,13 +181,13 @@ jobs:
               printf '%s\n\n---\n\n' "$changelog_section"
             fi
             cat <<EOF
-          ### Docker Hub 镜像（Linux AMD64 / ARM64）
+          ### Docker Hub Image (Linux AMD64 / ARM64)
 
-          - 控制面：\`${DOCKER_IMAGE}:${RELEASE_TAG}\`（同时提供 \`latest\`）
-          - 透明代理网关：\`${DOCKER_IMAGE}-gateway:${RELEASE_TAG}\`（同时提供 \`latest\`）
-          - 沙箱执行环境：\`${DOCKER_IMAGE}-sandbox:${RELEASE_TAG}\`（同时提供 \`latest\`）
+          - Control plane: \`${DOCKER_IMAGE}:${RELEASE_TAG}\` (also available with \`latest\`)
+          - Transparent proxy gateway: \`${DOCKER_IMAGE}-gateway:${RELEASE_TAG}\` (also available \`latest\`)
+          - Sandbox execution environment: \`${DOCKER_IMAGE}-sandbox:${RELEASE_TAG}\` (\`latest\` is also provided)
 
-          程序包提供 Linux、macOS 的 AMD64 / ARM64 及 Windows AMD64，并附 \`SHA256SUMS\`。部署、容器沙箱升级与在线更新说明见本仓库 README。
+          The package provides AMD64 / ARM64 for Linux, macOS and Windows AMD64, and comes with \`SHA256SUMS\`. Deployment, container sandbox upgrade and online update instructions can be found in the README of this repository.
           EOF
           } > /tmp/release-body.md
       - uses: softprops/action-gh-release@v2
@@ -204,8 +204,8 @@ jobs:
       - name: Publish complete release
         run: gh release edit "$RELEASE_TAG" --draft=false --latest
 
-  # GITHUB_TOKEN 发布的 Release 不会再次触发 release: published 工作流。
-  # 直接依赖发布 job，保证 ZIP、校验文件和镜像全部发布成功后才更新 Demo。
+  # Release published by GITHUB_TOKEN will not trigger the release: published workflow again.
+  # Directly rely on the release job to ensure that the ZIP, verification files, and images are all released successfully before updating the Demo.
   demo:
     needs: [prepare, release]
     uses: ./.github/workflows/demo.yml
@@ -215,7 +215,7 @@ jobs:
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
-  # ④ 在原生 AMD64 / ARM64 runner 上构建和测试，再推送架构镜像。
+  # ④ Build and test on the native AMD64/ARM64 runner, and then push the architecture image.
   docker:
     needs: [prepare, binaries]
     strategy:
@@ -238,7 +238,7 @@ jobs:
           --health-cmd "pg_isready -U artex -d artex"
           --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
-      - uses: actions/checkout@v4 # 取 Dockerfile 与 skills/
+      - uses: actions/checkout@v4 # Get Dockerfile and skills/
         with:
           ref: ${{ needs.prepare.outputs.commit }}
       - uses: actions/download-artifact@v4
@@ -325,7 +325,7 @@ jobs:
           cache-from: type=gha,scope=docker-sandbox-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=docker-sandbox-${{ matrix.arch }}
 
-  # ⑤ 只有两种架构都通过启动验证，才发布多架构镜像（控制面 + 透明网关 + 沙箱执行环境）。
+  # ⑤ Only when both architectures pass startup verification will the multi-architecture image (control plane + transparent gateway + sandbox execution environment) be released.
   docker-publish:
     needs: [prepare, docker]
     runs-on: ubuntu-24.04

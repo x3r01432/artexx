@@ -1,10 +1,11 @@
 <div align="center">
 
-# ARTEX
+# ARTEX (artexx — English Edition)
 
 AI Autonomous Penetration Testing System (Go Backend + Next.js Frontend)
 
-[简体中文](README.md) | **English**
+> Full English translation of upstream [RuoJi6/ARTEX](https://github.com/RuoJi6/ARTEX), maintained at [x3r01432/artexx](https://github.com/x3r01432/artexx) under the original AGPL-3.0 license.
+
 
 <p>
   <a href="https://www.chainreactors.ai" target="_blank" rel="noopener noreferrer">

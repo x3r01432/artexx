@@ -258,10 +258,10 @@ export function TrafficHistory({ taskId }: { taskId?: string }) {
         const updated = await api.updateGatewaySettings({ store_error_traffic: checked });
         setStoreErrorTraffic(Boolean(updated.store_error_traffic));
         setTraffic((cur) => (cur ? { ...cur, store_error_traffic: Boolean(updated.store_error_traffic) } : cur));
-        const enabledMsg = isEn ? "Error traffic storage enabled" : "已开启错误流量存储（连接失败/DNS 错误将落库）";
+        const enabledMsg = isEn ? "Error traffic storage enabled" : "Error traffic storage has been enabled (connection failure/DNS errors will be logged)";
         const disabledMsg = isEn
           ? "Error traffic storage disabled"
-          : "已关闭错误流量存储（默认仅存储正常、透传与拦截流量）";
+          : "Error traffic storage has been turned off (only normal, transparent transmission and interception traffic is stored by default)";
         toast.success(updated.store_error_traffic ? enabledMsg : disabledMsg);
       } catch (e) {
         setStoreErrorTraffic(prev);
@@ -427,7 +427,7 @@ export function TrafficHistory({ taskId }: { taskId?: string }) {
     [hosts, hostCountSortDirection],
   );
 
-  // "清空" for the unfiltered purge, "删除" for the host-scoped ones — the dialog's
+  // "Purge" for the unfiltered purge, "Delete" for the host-scoped ones — the dialog's
   // title and its confirm button both follow from which is in play.
   const deleteVerb = deleteMode === "all" ? ui("screen.1ef3de06b32e52") : ui("screen.2f9daa828907b9");
   const deleteTitle = deleteMode
@@ -518,7 +518,7 @@ export function TrafficHistory({ taskId }: { taskId?: string }) {
           );
           imported += 1;
         } catch (error) {
-          toast.error(`${flow.host}：${(error as Error).message}`);
+          toast.error(`${flow.host}: ${(error as Error).message}`);
         }
       }
       if (imported) {
@@ -590,12 +590,12 @@ export function TrafficHistory({ taskId }: { taskId?: string }) {
         <div
           className="flex items-center gap-2 rounded-lg border bg-card/60 px-2.5 py-1.5"
           title={L(
-            "默认关闭：正常、透传与黑名单拦截流量默认存储，连接失败/超时与 DNS 解析错误不落库；与「代理与出口」页配置实时同步。",
+            "Off by default: normal, transparent transmission, and blacklist interception traffic are stored by default. Connection failures/timeouts and DNS resolution errors are not logged; it is synchronized in real time with the \"Agent and Exit\" page configuration.",
             "Off by default: allowed, passthrough, and blocked traffic are stored while connection/DNS errors are dropped. Synced live with Proxy & Egress.",
           )}
         >
           <Label htmlFor="traffic-store-error" className="cursor-pointer text-xs font-normal text-muted-foreground">
-            {L("存储错误流量", "Store error traffic")}
+            {L("Store error traffic", "Store error traffic")}
           </Label>
           <Switch
             id="traffic-store-error"
@@ -742,7 +742,7 @@ export function TrafficHistory({ taskId }: { taskId?: string }) {
               </Button>
             )}
             {/* Outline rather than a second destructive button: this one ignores every
-            filter, so it must not look one mis-click away from "删除该目标". */}
+            filter, so it must not look one mis-click away from "Delete this target". */}
             {!taskScoped && (
               <Button
                 variant="outline"
@@ -1142,7 +1142,7 @@ export function TrafficHistory({ taskId }: { taskId?: string }) {
                       <span className="font-semibold tabular-nums">{selectedHosts.length}</span>{" "}
                       {ui("screen.796083e945b112")}
                       <span className="font-mono">
-                        {selectedHosts.slice(0, 3).join("、")}
+                        {selectedHosts.slice(0, 3).join(", ")}
                         {selectedHosts.length > 3 ? "…" : ""}
                       </span>
                       {ui("screen.0a73ec12397eb2")}

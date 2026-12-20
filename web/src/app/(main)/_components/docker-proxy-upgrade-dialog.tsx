@@ -62,14 +62,14 @@ function writeDismissed(dismissed: boolean) {
       window.sessionStorage.removeItem(DISMISS_KEY);
     }
   } catch {
-    // 忽略受限环境下的 sessionStorage 异常。
+    // Ignore sessionStorage exceptions in restricted environments.
   }
 }
 
 /**
- * 仅当处于 Docker 沙箱模式且仍在使用旧版无认证 docker-socket-proxy（未配置 ARTEX_DOCKER_PROXY_TOKEN）时弹出。
- * 例如老用户通过页面内「一键更新」热升级主程序后，引导其在宿主机执行一次升级命令以切换至认证代理并安装防火墙规则；
- * 宿主机升级完成后 ARTEX_DOCKER_PROXY_TOKEN 自动就位，后端返回 docker_proxy_needs_upgrade=false，本弹窗不再出现。
+ * Only pops up if you are in Docker sandbox mode and still using the legacy non-authentication docker-socket-proxy (ARTEX_DOCKER_PROXY_TOKEN is not configured).
+ * For example, after an old user hot-upgrades the main program through the "one-click update" on the page, he is guided to execute an upgrade command on the host to switch to the authentication agent and install firewall rules;
+ * After the host upgrade is completed, ARTEX_DOCKER_PROXY_TOKEN is automatically in place, the backend returns docker_proxy_needs_upgrade=false, and this pop-up window no longer appears.
  */
 export function DockerProxyUpgradeDialog() {
   const { isEn } = useLiveTranslation();
@@ -96,7 +96,7 @@ export function DockerProxyUpgradeDialog() {
         }
       })
       .catch(() => {
-        // 静默忽略检查失败，避免打扰正常使用。
+        // Silently ignore check failures to avoid disturbing normal use.
       });
     return () => {
       alive = false;
@@ -114,10 +114,10 @@ export function DockerProxyUpgradeDialog() {
     try {
       await navigator.clipboard.writeText(cmd);
       setCopiedCmd(kind);
-      toast.success(L("升级命令已复制", "Upgrade command copied"));
+      toast.success(L("Upgrade command copied", "Upgrade command copied"));
       window.setTimeout(() => setCopiedCmd((prev) => (prev === kind ? "" : prev)), 2000);
     } catch {
-      toast.error(L("复制失败，请手动复制命令", "Copy failed, please copy manually"));
+      toast.error(L("Copy failed, please copy the command manually", "Copy failed, please copy manually"));
     }
   };
 
@@ -132,13 +132,13 @@ export function DockerProxyUpgradeDialog() {
           <DialogTitle className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
             <ShieldAlertIcon className="size-5 shrink-0" />
             {L(
-              "请在宿主机完成一次安全升级（Docker 代理加固）",
+              "Please complete a security upgrade (Docker agent hardening) on the host machine",
               "Host Security Upgrade Required (Docker Proxy Hardening)",
             )}
           </DialogTitle>
           <DialogDescription className="text-left leading-relaxed">
             {L(
-              "检测到当前仍在使用旧版无认证的 docker-socket-proxy。页面内「一键更新」只能替换容器内的 artex 主控程序，无法切换代理容器或写入宿主机防火墙规则。请在宿主机部署目录执行下方任一条命令完成整套升级，完成后本弹窗将自动消失：",
+              "Detected that an older version of docker-socket-proxy without authentication is still being used. The \"one-click update\" on the page can only replace the artex main control program in the container, and cannot switch the proxy container or write the host firewall rules. Please execute any of the following commands in the host deployment directory to complete the entire upgrade. After completion, this pop-up window will automatically disappear:",
               "Your deployment is still running the legacy unauthenticated docker-socket-proxy. In-app updates only replace the artex control-plane binary and cannot switch the proxy container or apply host firewall rules. Run one of the commands below on your Docker host to finish hardening — this notice will disappear automatically once completed:",
             )}
           </DialogDescription>
@@ -147,7 +147,7 @@ export function DockerProxyUpgradeDialog() {
         <div className="space-y-3.5 py-1">
           <div className="space-y-1.5">
             <p className="font-medium text-foreground text-xs">
-              {L("方式一：git clone 部署目录", "Option 1: Git clone deployment")}
+              {L("Method 1: git clone deployment directory", "Option 1: Git clone deployment")}
             </p>
             <div className="flex items-start justify-between gap-3 rounded-md border bg-muted/40 px-3 py-2.5">
               <div className="flex min-w-0 items-start gap-2">
@@ -167,7 +167,7 @@ export function DockerProxyUpgradeDialog() {
                 ) : (
                   <CopyIcon className="size-3.5" />
                 )}
-                {copiedCmd === "git" ? L("已复制", "Copied") : L("复制命令", "Copy")}
+                {copiedCmd === "git" ? L("Copied", "Copied") : L("copy command", "Copy")}
               </Button>
             </div>
           </div>
@@ -175,7 +175,7 @@ export function DockerProxyUpgradeDialog() {
           <div className="space-y-1.5">
             <p className="font-medium text-foreground text-xs">
               {L(
-                "方式二：非 git 部署目录（自动备份旧编排并同步最新脚本）",
+                "Method 2: Non-git deployment directory (automatically back up old arrangements and synchronize the latest scripts)",
                 "Option 2: Non-Git deployment (backs up compose and syncs latest scripts)",
               )}
             </p>
@@ -197,14 +197,14 @@ export function DockerProxyUpgradeDialog() {
                 ) : (
                   <CopyIcon className="size-3.5" />
                 )}
-                {copiedCmd === "sync" ? L("已复制", "Copied") : L("复制命令", "Copy")}
+                {copiedCmd === "sync" ? L("Copied", "Copied") : L("copy command", "Copy")}
               </Button>
             </div>
           </div>
 
           <p className="text-muted-foreground text-xs">
             {L(
-              "升级会保留原有 PostgreSQL 数据、./data 与 ./skills，并自动生成代理密钥、启用认证最小权限代理及沙箱防火墙隔离。你也可以随时在「系统 → 沙箱容器」页再次查看命令。",
+              "The upgrade will retain the original PostgreSQL data, ./data and ./skills, automatically generate agent keys, enable authenticated least privilege agents and sandbox firewall isolation. You can also view the command again at any time on the \"System → Sandbox Container\" page.",
               "Preserves PostgreSQL data, ./data, and ./skills while auto-generating the proxy token, switching to the hardened authenticating proxy, and applying host sandbox firewall rules. You can also view these commands anytime under System → Sandbox.",
             )}
           </p>
@@ -212,10 +212,10 @@ export function DockerProxyUpgradeDialog() {
 
         <DialogFooter>
           <Button variant="outline" size="sm" asChild onClick={() => handleOpenChange(false)}>
-            <Link href="/system/sandbox">{L("前往沙箱管理页", "Open Sandbox Page")}</Link>
+            <Link href="/system/sandbox">{L("Go to the sandbox management page", "Open Sandbox Page")}</Link>
           </Button>
           <Button size="sm" onClick={() => handleOpenChange(false)}>
-            {L("稍后提醒", "Remind me later")}
+            {L("reminder later", "Remind me later")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -36,15 +36,15 @@ func TestTransferDraftAndSessionAttachmentsToTask(t *testing.T) {
 	if err := os.WriteFile(draftFile, []byte("https://example.com\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	desc := "请测试以下附件中的目标：\n- " + draftFile
-	newDesc, newGoal, copied := transferDraftUploadsToTask(tmp, "101", desc, "扫描全部目标")
+	desc := "Please test the target in the attachment below: \n- " + draftFile
+	newDesc, newGoal, copied := transferDraftUploadsToTask(tmp, "101", desc, "Scan all targets")
 	if copied != 1 {
 		t.Fatalf("draft copied = %d, want 1", copied)
 	}
 	if !strings.Contains(newDesc, "/workspace/uploads/scope.txt") {
 		t.Fatalf("rewritten draft desc = %q", newDesc)
 	}
-	if newGoal != "扫描全部目标" {
+	if newGoal != "Scan all targets" {
 		t.Fatalf("unexpected goal change: %q", newGoal)
 	}
 	if b, err := os.ReadFile(filepath.Join(tmp, "tasks", "101", "uploads", "scope.txt")); err != nil || string(b) != "https://example.com\n" {
@@ -65,8 +65,8 @@ func TestTransferDraftAndSessionAttachmentsToTask(t *testing.T) {
 	desc2, goal2, copied2 := transferSessionAttachmentsToTask(
 		tmp, "conv-7", "202",
 		[]string{"uploads/creds.txt"},
-		"分析接口文档 /workspace/uploads/api.yaml",
-		"测试所有鉴权接口",
+		"Analysis interface document /workspace/uploads/api.yaml",
+		"Test all authentication interfaces",
 	)
 	if copied2 != 2 {
 		t.Fatalf("session copied = %d, want 2", copied2)
@@ -74,7 +74,7 @@ func TestTransferDraftAndSessionAttachmentsToTask(t *testing.T) {
 	if !strings.Contains(desc2, "/workspace/uploads/api.yaml") || !strings.Contains(desc2, "/workspace/uploads/creds.txt") {
 		t.Fatalf("rewritten session desc = %q", desc2)
 	}
-	if goal2 != "测试所有鉴权接口" {
+	if goal2 != "Test all authentication interfaces" {
 		t.Fatalf("unexpected goal2: %q", goal2)
 	}
 	for _, fn := range []string{"api.yaml", "creds.txt"} {

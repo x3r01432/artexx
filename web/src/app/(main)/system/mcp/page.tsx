@@ -156,7 +156,7 @@ export default function MCPPage() {
               url: form.url.trim(),
               command: "",
               args: [] as string[],
-              env: parseEnv(form.env), // 远程模式下 env 即请求头
+              env: parseEnv(form.env), // In remote mode env is the request header
               insecure: form.insecure,
             }
           : {
@@ -446,7 +446,7 @@ export default function MCPPage() {
                 <TabsTrigger value="config">{ui("screen.148d195e21b05d")}</TabsTrigger>
                 <TabsTrigger value="tools">
                   {ui("screen.415dd9f106a567")}
-                  {tools.length ? `（${tools.length}）` : ""}
+                  {tools.length ? `(${tools.length})` : ""}
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="config" className="min-h-0 flex-1 overflow-y-auto">

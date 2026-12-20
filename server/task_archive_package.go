@@ -503,7 +503,7 @@ func stageTaskArchivePackageDelete(archivePath string, archiveID int64) (string,
 	staged := archivePath + fmt.Sprintf(".deleting-%d", archiveID)
 	if _, err := os.Lstat(staged); err == nil {
 		if _, originalErr := os.Lstat(archivePath); originalErr == nil {
-			return staged, false, errors.New("归档包原文件和删除暂存文件同时存在")
+			return staged, false, errors.New("The original file of the archive package and the deleted temporary file exist at the same time")
 		} else if !os.IsNotExist(originalErr) {
 			return staged, false, originalErr
 		}
@@ -578,12 +578,12 @@ func writeTaskArchivePackage(path, payloadDir string, snapshot *pgdb.TaskArchive
 			return err
 		}
 		if !info.IsDir() && !info.Mode().IsRegular() {
-			// 归档格式端到端只支持普通文件与目录（解包端对其它类型直接报错），
-			// 无法还原符号链接、Unix socket、命名管道等特殊文件。跳过而非整包失败：
-			// 不跟随符号链接（lstat，不越出目录树），避免 tar.FileInfoHeader 对 socket
-			// 报错或 os.Open 对 FIFO 阻塞，也不写入不支持的条目；符号链接指向树内时目标
-			// 文件本身仍会被单独遍历归档。
-			log.Printf("[task-archive] 跳过%s（归档不支持，不影响其它文件）：%s", unsupportedArchiveEntryKind(info.Mode()), filepath.ToSlash(relative))
+			// The archive format only supports ordinary files and directories end-to-end (the unpacking end directly reports errors for other types).
+			// Special files such as symbolic links, Unix sockets, named pipes, etc. cannot be restored. Skip instead of failing the whole package:
+			// Do not follow symbolic links (lstat, do not cross the directory tree), avoid tar.FileInfoHeader on the socket
+			// An error is reported or os.Open blocks the FIFO, and unsupported entries are not written; when the symbolic link points to the target within the tree
+			// The files themselves will still be traversed through the archive individually.
+			log.Printf("[task-archive] Skip %s (not supported in archives and does not affect other files): %s", unsupportedArchiveEntryKind(info.Mode()), filepath.ToSlash(relative))
 			return nil
 		}
 		header, err := tar.FileInfoHeader(info, "")
@@ -643,15 +643,15 @@ func writeTaskArchivePackage(path, payloadDir string, snapshot *pgdb.TaskArchive
 func unsupportedArchiveEntryKind(mode fs.FileMode) string {
 	switch {
 	case mode&fs.ModeSymlink != 0:
-		return "符号链接"
+		return "symbolic link"
 	case mode&fs.ModeSocket != 0:
 		return "Unix socket"
 	case mode&fs.ModeNamedPipe != 0:
-		return "命名管道"
+		return "named pipe"
 	case mode&fs.ModeDevice != 0:
-		return "设备文件"
+		return "device file"
 	default:
-		return fmt.Sprintf("特殊文件(%s)", mode.Type())
+		return fmt.Sprintf("Special file (%s)", mode.Type())
 	}
 }
 

@@ -64,7 +64,7 @@ function tryFormatJSON(s: string): string {
   }
 }
 
-// 复制当前框内文本的小按钮。复制成功后短暂显示对勾。text 为空/仅占位符时禁用。
+// A small button that copies the text in the current box. A check mark will appear briefly after the copy is successful. Disabled when text is empty/placeholder only.
 function CopyButton({ text }: { text: string }) {
   const { ui } = useUITranslation();
 
@@ -83,7 +83,7 @@ function CopyButton({ text }: { text: string }) {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      // navigator.clipboard 在非安全上下文(如 http 局域网)不可用，回退到 execCommand。
+      // navigator.clipboard is not available in non-security contexts (such as http LAN) and falls back to execCommand.
       const ta = document.createElement("textarea");
       ta.value = text;
       ta.style.position = "fixed";
@@ -93,7 +93,7 @@ function CopyButton({ text }: { text: string }) {
       try {
         document.execCommand("copy");
       } catch {
-        /* 忽略：不支持则静默 */
+        /* Ignore: silent if not supported */
       }
       document.body.removeChild(ta);
     }
@@ -140,15 +140,15 @@ export default function LLMRecordsPage() {
   const [selected, setSelected] = React.useState<LLMRecordItem | null>(null);
   const [detail, setDetail] = React.useState<LLMRecordDetail | null>(null);
   const [detailLoading, setDetailLoading] = React.useState(false);
-  // 归一化视图 / HTTP 原文视图。原文是排查 provider 侧问题的唯一依据：归一化视图
-  // 不含工具 schema，响应里也没有 tool_use 块。
+  // Normalized view / HTTP original view. The original text is the only basis for troubleshooting provider-side problems: Normalized view
+  // There is no tool schema and no tool_use block in the response.
   const [rawView, setRawView] = React.useState(false);
 
   const hasRaw = !!(detail?.raw_request || detail?.raw_response);
-  // 开关保持用户选择，但切到一条无原文的旧记录时自动落回解析视图，而不是显示空白。
+  // The switch keeps the user's selection, but switches to an old record without original text and automatically falls back to the parsing view instead of displaying a blank space.
   const showRaw = rawView && hasRaw;
-  // 原文请求体是 JSON，pretty-print 只改排版不改语义，便于阅读；原文响应是 SSE
-  // 帧，tryFormatJSON 解析失败会原样返回，故两边共用一个函数即可。
+  // The original request body is JSON, pretty-print only changes the formatting but not the semantics, making it easier to read; the original response is SSE
+  // Frame, tryFormatJSON will be returned unchanged if parsing fails, so both sides can share one function.
   const reqText = showRaw
     ? detail?.raw_request && tryFormatJSON(detail.raw_request)
     : detail?.request_body && tryFormatJSON(detail.request_body);
@@ -507,8 +507,8 @@ export default function LLMRecordsPage() {
                   Error
                 </Badge>
               )}
-              {/* 原文视图开关。旧记录没有原文，此时禁用而非静默回退，避免看着像
-                  「原文与解析一致」。 */}
+              {/* Original text view switch. The old record does not have the original text. At this time, it is disabled rather than silently rolled back to avoid looking like
+                  "The original text is consistent with the analysis." */}
               <Button
                 variant={showRaw ? "secondary" : "ghost"}
                 size="sm"

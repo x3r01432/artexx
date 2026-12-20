@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// TestDeleteFinding verifies删除漏洞 removes both the findings row and its
+// TestDeleteFinding verifiesDelete vulnerability removes both the findings row and its
 // originating exploration node (kind='finding').
 func TestDeleteFinding(t *testing.T) {
 	d, err := Open(testDSN(t))
@@ -20,7 +20,7 @@ func TestDeleteFinding(t *testing.T) {
 	}
 	defer d.Close()
 
-	tk, err := d.CreateTask("删除漏洞测试", "目标", nil, 0, 0)
+	tk, err := d.CreateTask("Remove vulnerability test", "target", nil, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func TestDeleteFinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fid, err := d.AddFinding(tk.ID, nodeID, "XSS", "反射型 XSS", "high", "summary", "poc", "worker", nil)
+	fid, err := d.AddFinding(tk.ID, nodeID, "XSS", "Reflected XSS", "high", "summary", "poc", "worker", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestFindingsPageAndStats(t *testing.T) {
 	seed := []struct {
 		sev, status, name string
 	}{
-		{"critical", "pending", "严重漏洞标题"},
+		{"critical", "pending", "Critical vulnerability title"},
 		{"high", "resolved", ""},
 		{"high", "resolved", ""},
 		{"high", "pending", ""},
@@ -114,8 +114,8 @@ func TestFindingsPageAndStats(t *testing.T) {
 	if p1[0].Severity != "critical" {
 		t.Fatalf("severity sort: want critical first, got %q", p1[0].Severity)
 	}
-	if p1[0].Name != "严重漏洞标题" {
-		t.Fatalf("name round-trip: want 严重漏洞标题, got %q", p1[0].Name)
+	if p1[0].Name != "Critical vulnerability title" {
+		t.Fatalf("name round-trip: want serious vulnerability title, got %q", p1[0].Name)
 	}
 	if p1[1].Severity != "high" {
 		t.Fatalf("severity sort: want high second, got %q", p1[1].Severity)
@@ -160,17 +160,17 @@ func TestFindingsPageAndStats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if one == nil || one.ID != ids[0] || one.Severity != "critical" || one.Name != "严重漏洞标题" {
+	if one == nil || one.ID != ids[0] || one.Severity != "critical" || one.Name != "Critical vulnerability title" {
 		t.Fatalf("GetFinding mismatch: %+v", one)
 	}
 	if one.Report != "" {
 		t.Fatalf("new finding report should be empty, got %q", one.Report)
 	}
 	// report column round-trips through GetFinding.
-	if _, err := d.Exec(`UPDATE findings SET report=$1 WHERE id=$2`, "# 报告\n正文", ids[0]); err != nil {
+	if _, err := d.Exec(`UPDATE findings SET report=$1 WHERE id=$2`, "# Report \n text", ids[0]); err != nil {
 		t.Fatal(err)
 	}
-	if one, _ = d.GetFinding(ids[0]); one.Report != "# 报告\n正文" {
+	if one, _ = d.GetFinding(ids[0]); one.Report != "# Report \n text" {
 		t.Fatalf("report not read back: %q", one.Report)
 	}
 	for _, test := range []struct {
@@ -178,10 +178,10 @@ func TestFindingsPageAndStats(t *testing.T) {
 		query string
 		want  int
 	}{
-		{name: "name", query: "严重漏洞标题", want: 1},
+		{name: "name", query: "Critical vulnerability title", want: 1},
 		{name: "summary", query: "summary", want: 6},
 		{name: "evidence", query: "poc", want: 6},
-		{name: "report", query: "正文", want: 1},
+		{name: "report", query: "Text", want: 1},
 		{name: "case insensitive vulnclass", query: strings.ToUpper(vc), want: 6},
 	} {
 		t.Run("query_"+test.name, func(t *testing.T) {
@@ -440,13 +440,13 @@ func TestAddFindingFollowUpIntent(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	auditInput := Activity{Worker: "system", Kind: "text", Summary: "人工提交漏洞深入利用意图", Detail: "验证可利用性并形成证据链"}
-	intentID, audit, err := store.AddFindingFollowUpIntent(findingID, findingNodeID, "验证可利用性并形成证据链", auditInput)
+	auditInput := Activity{Worker: "system", Kind: "text", Summary: "Manually submit vulnerability in-depth exploitation intention", Detail: "Verify exploitability and form a chain of evidence"}
+	intentID, audit, err := store.AddFindingFollowUpIntent(findingID, findingNodeID, "Verify exploitability and form a chain of evidence", auditInput)
 	if err != nil {
 		t.Fatal(err)
 	}
-	secondID, _, err := store.AddFindingFollowUpIntent(findingID, findingNodeID, "从另一条路径深入", Activity{
-		Worker: "system", Kind: "text", Summary: "人工提交漏洞深入利用意图", Detail: "从另一条路径深入",
+	secondID, _, err := store.AddFindingFollowUpIntent(findingID, findingNodeID, "Go deeper from another path", Activity{
+		Worker: "system", Kind: "text", Summary: "Manually submit vulnerability in-depth exploitation intention", Detail: "Go deeper from another path",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -529,7 +529,7 @@ func TestDeleteFindings(t *testing.T) {
 	defer d.Close()
 
 	marker := fmt.Sprintf("__bulk_delete_%d__", time.Now().UnixNano())
-	tk, err := d.CreateTask("批量清理测试", "目标", nil, 0, 0)
+	tk, err := d.CreateTask("Batch cleanup test", "target", nil, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -678,7 +678,7 @@ func TestFindingRemarkAndManualEdit(t *testing.T) {
 		t.Fatalf("AddFinding: %v", err)
 	}
 
-	if n, err := d.SetFindingRemark(fid, "  已人工复核，需要内网 Cookie  "); err != nil || n != 1 {
+	if n, err := d.SetFindingRemark(fid, "  Manually reviewed, intranet cookies required  "); err != nil || n != 1 {
 		t.Fatalf("SetFindingRemark: n=%d err=%v", n, err)
 	}
 	if n, err := d.SetFindingSummary(fid, "updated summary"); err != nil || n != 1 {
@@ -687,7 +687,7 @@ func TestFindingRemarkAndManualEdit(t *testing.T) {
 	if n, err := d.SetFindingEvidence(fid, "GET /admin HTTP/1.1"); err != nil || n != 1 {
 		t.Fatalf("SetFindingEvidence: n=%d err=%v", n, err)
 	}
-	if n, err := d.SetFindingReport(fid, "## 手工报告\n已确认"); err != nil || n != 1 {
+	if n, err := d.SetFindingReport(fid, "## Manual report \n confirmed"); err != nil || n != 1 {
 		t.Fatalf("SetFindingReport: n=%d err=%v", n, err)
 	}
 
@@ -695,12 +695,12 @@ func TestFindingRemarkAndManualEdit(t *testing.T) {
 	if err != nil || got == nil {
 		t.Fatalf("GetFinding: got=%+v err=%v", got, err)
 	}
-	if got.Remark != "已人工复核，需要内网 Cookie" || got.Summary != "updated summary" || got.Evidence != "GET /admin HTTP/1.1" || got.Report != "## 手工报告\n已确认" {
+	if got.Remark != "Manually reviewed, intranet cookies required" || got.Summary != "updated summary" || got.Evidence != "GET /admin HTTP/1.1" || got.Report != "## Manual report \n confirmed" {
 		t.Fatalf("unexpected updated finding: %+v", got)
 	}
 
 	// Search must match remark.
-	matches, total, err := d.ListFindingsPage(FindingFilter{VulnClass: vc, Query: "内网 Cookie"}, 1, 20)
+	matches, total, err := d.ListFindingsPage(FindingFilter{VulnClass: vc, Query: "Intranet Cookies"}, 1, 20)
 	if err != nil || total != 1 || len(matches) != 1 || matches[0].ID != fid || matches[0].Remark != got.Remark {
 		t.Fatalf("search by remark failed: matches=%+v total=%d err=%v", matches, total, err)
 	}
@@ -715,7 +715,7 @@ func TestFindingRemarkAndManualEdit(t *testing.T) {
 	}
 
 	// Over-limit remark must be rejected without modifying stored value.
-	tooLong := strings.Repeat("备", MaxFindingRemarkRunes+1)
+	tooLong := strings.Repeat("Prepare", MaxFindingRemarkRunes+1)
 	if _, err := d.SetFindingRemark(fid, tooLong); err == nil {
 		t.Fatal("expected over-limit remark to fail")
 	}

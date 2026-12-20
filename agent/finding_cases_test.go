@@ -15,7 +15,7 @@ func TestFindingCaseGuidanceRespectsToolsAndTrafficSwitch(t *testing.T) {
 		tools = append(tools, writeTool(name, name, obj(nil), func(context.Context, json.RawMessage) (actool.Result, error) { return actool.Text("ok"), nil }))
 	}
 	_, guide := findingCaseWorkflow("reporter", tools)
-	if !strings.Contains(guide, "不能直接取成员最高等级") || !strings.Contains(guide, "独立报告") || !strings.Contains(guide, "由 AI 直接做出最终判断并完成合并") {
+	if !strings.Contains(guide, "You cannot directly obtain the highest level of a member") || !strings.Contains(guide, "independent reporting") || !strings.Contains(guide, "AI directly makes the final judgment and completes the merger") {
 		t.Fatal("missing preservation or auto-merge rules")
 	}
 	if strings.Contains(guide, "suggest_finding_merge") {
@@ -49,7 +49,7 @@ func TestHistoricalFindingReviewFiltersMutationAndProbeTools(t *testing.T) {
 			t.Fatal("historical mutation or retired suggestion capability", tool.Name())
 		}
 	}
-	if len(out) != 6 || def.FindingGuidance != "" || !strings.Contains(def.CaseGuidance, "历史整理模式") || !strings.Contains(def.CaseGuidance, "端点/路由") || !strings.Contains(def.CaseGuidance, "仅 independent 或 merged") || strings.Contains(def.CaseGuidance, "suggest_finding_merge") {
+	if len(out) != 6 || def.FindingGuidance != "" || !strings.Contains(def.CaseGuidance, "History sorting mode") || !strings.Contains(def.CaseGuidance, "endpoint/route") || !strings.Contains(def.CaseGuidance, "only independent or merged") || strings.Contains(def.CaseGuidance, "suggest_finding_merge") {
 		t.Fatal("missing historical isolation or auto-merge guidance", def)
 	}
 	normal, _, cl := AugmentTools(t.Context(), "reporter", tools)

@@ -33,7 +33,7 @@ function client(fetch) {
   return { ...exports, state, location, document };
 }
 
-const gateFailure = () => new Response('{"error":"请先完成 HTTP Basic Auth 验证","code":"basic_auth_required"}', {
+const gateFailure = () => new Response('{"error":"Please complete HTTP Basic Auth verification first","code":"basic_auth_required"}', {
   status: 401, headers: { "X-Artex-Auth": "basic" },
 });
 
@@ -45,7 +45,7 @@ function assertSessionPreserved(c) {
 
 test("expired Basic gate reloads the current tab and preserves the admin session", async () => {
   const c = client(async () => gateFailure());
-  await assert.rejects(c.http("/version"), /访问验证已过期/);
+  await assert.rejects(c.http("/version"), /Access verification has expired/);
   assert.equal(c.state.reloads, 1);
   assert.equal(c.state.requests[0][1].headers.Authorization, "Bearer original-admin-token");
   assertSessionPreserved(c);
@@ -60,7 +60,7 @@ test("concurrent gate failures reload once and stop new polling requests", async
   const results = await Promise.allSettled(requests);
   assert.ok(results.every((r) => r.status === "rejected"));
   assert.equal(c.state.reloads, 1);
-  await assert.rejects(c.http("/tasks"), /访问验证已过期/);
+  await assert.rejects(c.http("/tasks"), /Access verification has expired/);
   assert.equal(c.state.requests.length, 3);
   assertSessionPreserved(c);
 });
@@ -73,19 +73,19 @@ test("a late admin 401 cannot clear the token once gate recovery has started", a
     return gateFailure();
   });
   const staleRequest = c.http("/tasks");
-  await assert.rejects(c.http("/version"), /访问验证已过期/);
+  await assert.rejects(c.http("/version"), /Access verification has expired/);
   release();
-  await assert.rejects(staleRequest, /访问验证已过期/);
+  await assert.rejects(staleRequest, /Access verification has expired/);
   assert.equal(c.state.reloads, 1);
   assertSessionPreserved(c);
 });
 
 test("an ordinary expired admin JWT still clears the login and opens /login", async () => {
-  const c = client(async () => new Response('{"error":"token 无效或已过期"}', { status: 401 }));
+  const c = client(async () => new Response('{"error":"Token is invalid or expired"}', { status: 401 }));
   await assert.rejects(c.http("/version"), (error) => {
     assert.equal(error.name, "ApiError");
     assert.equal(error.code, "unauthorized");
-    assert.equal(error.message, "token 无效或已过期");
+    assert.equal(error.message, "token is invalid or expired");
     return true;
   });
   assert.equal(c.state.token, null);
@@ -94,8 +94,8 @@ test("an ordinary expired admin JWT still clears the login and opens /login", as
 });
 
 test("business errors do not trigger gate recovery", async () => {
-  const c = client(async () => new Response('{"error":"禁止操作"}', { status: 403 }));
-  await assert.rejects(c.http("/tasks"), /禁止操作/);
+  const c = client(async () => new Response('{"error":"Operation prohibited"}', { status: 403 }));
+  await assert.rejects(c.http("/tasks"), /Operation prohibited/);
   assert.equal(c.state.reloads, 0);
   assertSessionPreserved(c);
 });
@@ -108,7 +108,7 @@ test("uploads and downloads also recover the Basic gate", async () => {
     (c) => c.api.interceptGetToolConfig(),
   ]) {
     const c = client(async () => gateFailure());
-    await assert.rejects(action(c), /访问验证已过期/);
+    await assert.rejects(action(c), /Access verification has expired/);
     assert.equal(c.state.reloads, 1);
     assertSessionPreserved(c);
   }

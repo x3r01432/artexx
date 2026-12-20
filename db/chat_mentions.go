@@ -22,7 +22,7 @@ type ChatMentionPage struct {
 	NextCursor string        `json:"next_cursor,omitempty"`
 }
 
-var ErrInvalidChatMentionCursor = errors.New("分页位置无效，请重新搜索")
+var ErrInvalidChatMentionCursor = errors.New("The pagination position is invalid, please search again")
 
 type chatMentionCursor struct {
 	ID    int64  `json:"id"`
@@ -52,7 +52,7 @@ func (d *DB) SearchChatMentions(ctx context.Context, kind, query string) ([]Chat
 func (d *DB) SearchChatMentionsPage(ctx context.Context, kind, query, cursor string) (ChatMentionPage, error) {
 	page := ChatMentionPage{Items: make([]ChatMention, 0)}
 	if kind != "" && !ValidChatMentionKind(kind) {
-		return page, fmt.Errorf("不支持的引用类型")
+		return page, fmt.Errorf("Unsupported reference type")
 	}
 	var after chatMentionCursor
 	if cursor != "" {
@@ -69,7 +69,7 @@ func (d *DB) SearchChatMentionsPage(ctx context.Context, kind, query, cursor str
 	rows, err := d.QueryContext(ctx, `
 SELECT kind, id, left(label, 160), left(description, 240) FROM (
  (SELECT 'task' AS kind, id,
-         COALESCE(NULLIF(name,''), NULLIF(description,''), '任务 #'||id::text) AS label,
+         COALESCE(NULLIF(name,''), NULLIF(description,''), 'Task #'||id::text) AS label,
          concat_ws(' · ', status, NULLIF(left(goal, 160), ''), NULLIF(left(description, 120), '')) AS description
   FROM tasks WHERE deleted_at IS NULL AND ($1='' OR $1='task') AND
     ($2='' OR id::text=$2 OR concat_ws(' ', name, description, goal, remark) ILIKE $3)
@@ -77,7 +77,7 @@ SELECT kind, id, left(label, 160), left(description, 240) FROM (
   ORDER BY (id::text=$2) DESC, id DESC LIMIT 21)
  UNION ALL
  (SELECT 'schedule' AS kind, id,
-         COALESCE(NULLIF(name,''), '计划任务 #'||id::text) AS label,
+         COALESCE(NULLIF(name,''), 'Scheduled task #'||id::text) AS label,
          concat_ws(' · ',
            status,
            CASE WHEN schedule_type='once'
@@ -105,7 +105,7 @@ SELECT kind, id, left(label, 160), left(description, 240) FROM (
  UNION ALL
  (SELECT type, id,
     CASE WHEN type='endpoint' THEN concat_ws(' ',NULLIF(method,''),url)
-         ELSE COALESCE(NULLIF(app_name,''),NULLIF(url,''),NULLIF(domain,''),NULLIF(ip,''),NULLIF(bundle_id,''),'资产 #'||id::text) END,
+         ELSE COALESCE(NULLIF(app_name,''),NULLIF(url,''),NULLIF(domain,''),NULLIF(ip,''),NULLIF(bundle_id,''),'asset #'||id::text) END,
     concat_ws(' · ',type,NULLIF(page_title,''),NULLIF(service_name,''),NULLIF(bundle_id,''),NULLIF(ip,''),port::text)
   FROM assets WHERE ($1='' OR $1='asset' OR type=$1) AND
     ($2='' OR id::text=$2 OR concat_ws(' ',domain,root_domain,ip,url,app_name,bundle_id,page_title,service_name,method) ILIKE $3)

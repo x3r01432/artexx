@@ -350,7 +350,7 @@ func TestNormalizeMCPAccessConfig(t *testing.T) {
 			t.Errorf("%q accepted", bad)
 		}
 	}
-	if _, _, err := normalizeMCPAccessConfig(mcpAccessConfig{TrustedProxies: []string{"bad"}}); err == nil || !strings.Contains(err.Error(), "可信代理") {
+	if _, _, err := normalizeMCPAccessConfig(mcpAccessConfig{TrustedProxies: []string{"bad"}}); err == nil || !strings.Contains(err.Error(), "trusted proxy") {
 		t.Fatalf("proxy error=%v", err)
 	}
 	tooMany := make([]string, 0, maxMCPAccessEntries+1)
@@ -619,15 +619,15 @@ func TestMCPServerPostgresEndToEnd(t *testing.T) {
 		}
 		return out, err
 	}
-	parent, err := spawn(full, map[string]any{"description": "mcp parent " + suffix, "goal": "测试 https://" + inScope, "company_ids": []int64{allowedID}})
+	parent, err := spawn(full, map[string]any{"description": "mcp parent " + suffix, "goal": "Test https://" + inScope, "company_ids": []int64{allowedID}})
 	if err != nil || parent.TaskID == "" {
 		t.Fatalf("spawn parent: %+v err=%v", parent, err)
 	}
-	child, err := spawn(full, map[string]any{"description": "mcp child " + suffix, "goal": "测试 https://" + outOfScope, "parent_ref": parent.TaskID})
+	child, err := spawn(full, map[string]any{"description": "mcp child " + suffix, "goal": "Test https://" + outOfScope, "parent_ref": parent.TaskID})
 	if err != nil {
 		t.Fatalf("spawn child: %v", err)
 	}
-	if _, err := spawn(full, map[string]any{"goal": "third task"}); err == nil || !strings.Contains(err.Error(), "每小时") {
+	if _, err := spawn(full, map[string]any{"goal": "third task"}); err == nil || !strings.Contains(err.Error(), "hourly") {
 		t.Fatalf("hourly quota not enforced: %v", err)
 	}
 	if _, err := spawn(full, map[string]any{"goal": "x", "company_ids": []int64{999999999}}); err == nil {
@@ -668,7 +668,7 @@ func TestMCPServerPostgresEndToEnd(t *testing.T) {
 	if _, err := mcpCallTool(t, full, "resume_task", map[string]any{"task_id": parent.TaskID}, &control); err != nil || control.Status == "paused" {
 		t.Fatalf("resume: %+v err=%v", control, err)
 	}
-	if _, err := mcpCallTool(t, full, "add_task_hint", map[string]any{"task_id": parent.TaskID, "text": "重点看登录接口"}, nil); err != nil {
+	if _, err := mcpCallTool(t, full, "add_task_hint", map[string]any{"task_id": parent.TaskID, "text": "Focus on the login interface"}, nil); err != nil {
 		t.Fatalf("add_task_hint: %v", err)
 	}
 	if _, err := mcpCallTool(t, full, "add_task_hint", map[string]any{"task_id": parent.TaskID}, nil); err == nil {
@@ -701,7 +701,7 @@ func TestMCPServerPostgresEndToEnd(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"get_task", "pause_task", "list_task_findings"} {
-		if _, err := mcpCallTool(t, scoped, name, map[string]any{"task_id": child.TaskID}, nil); err == nil || !strings.Contains(err.Error(), "不存在") {
+		if _, err := mcpCallTool(t, scoped, name, map[string]any{"task_id": child.TaskID}, nil); err == nil || !strings.Contains(err.Error(), "does not exist") {
 			t.Errorf("%s on hidden task: %v", name, err)
 		}
 	}
@@ -712,19 +712,19 @@ func TestMCPServerPostgresEndToEnd(t *testing.T) {
 		t.Fatalf("restricted list_companies=%+v err=%v", companies, err)
 	}
 	for name, args := range map[string]map[string]any{
-		"no company":       {"goal": "测试 https://" + inScope},
-		"other company":    {"goal": "测试 https://" + inScope, "company_ids": []int64{otherID}},
-		"target elsewhere": {"goal": "测试 https://" + outOfScope, "company_ids": []int64{allowedID}},
-		"hidden parent":    {"goal": "测试 https://" + inScope, "company_ids": []int64{allowedID}, "parent_ref": child.TaskID},
+		"no company":       {"goal": "Test https://" + inScope},
+		"other company":    {"goal": "Test https://" + inScope, "company_ids": []int64{otherID}},
+		"target elsewhere": {"goal": "Test https://" + outOfScope, "company_ids": []int64{allowedID}},
+		"hidden parent":    {"goal": "Test https://" + inScope, "company_ids": []int64{allowedID}, "parent_ref": child.TaskID},
 	} {
 		if _, err := spawn(scoped, args); err == nil {
 			t.Errorf("restricted token: %s accepted", name)
 		}
 	}
-	if _, err := spawn(scoped, map[string]any{"goal": "测试 https://" + inScope, "company_ids": []int64{allowedID}}); err != nil {
+	if _, err := spawn(scoped, map[string]any{"goal": "Test https://" + inScope, "company_ids": []int64{allowedID}}); err != nil {
 		t.Fatalf("restricted spawn in scope: %v", err)
 	}
-	if _, err := spawn(scoped, map[string]any{"goal": "测试 https://" + inScope, "company_ids": []int64{allowedID}}); err == nil || !strings.Contains(err.Error(), "尚未结束") {
+	if _, err := spawn(scoped, map[string]any{"goal": "Test https://" + inScope, "company_ids": []int64{allowedID}}); err == nil || !strings.Contains(err.Error(), "not over yet") {
 		t.Fatalf("active-task quota not enforced: %v", err)
 	}
 

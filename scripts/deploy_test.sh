@@ -70,22 +70,22 @@ pass "tag normalization and env helpers"
   # Verify script CLI help switches language by TZ
   ARTEX_LANG= TZ=Asia/Shanghai "$REPO_ROOT/update.sh" --help > "$TMP_DIR/update-zh.out"
   ARTEX_LANG= TZ=America/New_York "$REPO_ROOT/update.sh" --help > "$TMP_DIR/update-en.out"
-  assert_contains "$TMP_DIR/update-zh.out" "用法: ./update.sh" "update.sh --help outputs zh for Asia/Shanghai"
+  assert_contains "$TMP_DIR/update-zh.out" "Usage: ./update.sh" "update.sh --help outputs zh for Asia/Shanghai"
   assert_contains "$TMP_DIR/update-en.out" "Usage: ./update.sh" "update.sh --help outputs en for America/New_York"
 
   ARTEX_LANG= TZ=Asia/Shanghai "$REPO_ROOT/install.sh" --help > "$TMP_DIR/install-zh.out"
   ARTEX_LANG= TZ=UTC "$REPO_ROOT/install.sh" --help > "$TMP_DIR/install-en.out"
-  assert_contains "$TMP_DIR/install-zh.out" "用法: ./install.sh" "install.sh --help outputs zh for Asia/Shanghai"
+  assert_contains "$TMP_DIR/install-zh.out" "Usage: ./install.sh" "install.sh --help outputs zh for Asia/Shanghai"
   assert_contains "$TMP_DIR/install-en.out" "Usage: ./install.sh" "install.sh --help outputs en for UTC"
 
   ARTEX_LANG= TZ=Asia/Shanghai "$REPO_ROOT/build.sh" --help > "$TMP_DIR/build-zh.out"
   ARTEX_LANG= TZ=UTC "$REPO_ROOT/build.sh" --help > "$TMP_DIR/build-en.out"
-  assert_contains "$TMP_DIR/build-zh.out" "用法：" "build.sh --help outputs zh for Asia/Shanghai"
+  assert_contains "$TMP_DIR/build-zh.out" "Usage:" "build.sh --help outputs zh for Asia/Shanghai"
   assert_contains "$TMP_DIR/build-en.out" "Usage:" "build.sh --help outputs en for UTC"
 
   ARTEX_LANG= TZ=Asia/Shanghai "$REPO_ROOT/reset-password.sh" --help > "$TMP_DIR/reset-zh.out"
   ARTEX_LANG= TZ=UTC "$REPO_ROOT/reset-password.sh" --help > "$TMP_DIR/reset-en.out"
-  assert_contains "$TMP_DIR/reset-zh.out" "ARTEX 管理员密码重置脚本" "reset-password.sh --help outputs zh for Asia/Shanghai"
+  assert_contains "$TMP_DIR/reset-zh.out" "ARTEX administrator password reset script" "reset-password.sh --help outputs zh for Asia/Shanghai"
   assert_contains "$TMP_DIR/reset-en.out" "ARTEX Admin Password Reset Script" "reset-password.sh --help outputs en for UTC"
 
   mkdir -p "$TMP_DIR/start-check"
@@ -93,7 +93,7 @@ pass "tag normalization and env helpers"
   chmod +x "$TMP_DIR/start-check/start.sh"
   ( ARTEX_LANG= TZ=Asia/Shanghai "$TMP_DIR/start-check/start.sh" 2>"$TMP_DIR/start-zh.err" || true )
   ( ARTEX_LANG= TZ=UTC "$TMP_DIR/start-check/start.sh" 2>"$TMP_DIR/start-en.err" || true )
-  assert_contains "$TMP_DIR/start-zh.err" "找不到可执行文件" "start.sh outputs zh error for Asia/Shanghai"
+  assert_contains "$TMP_DIR/start-zh.err" "Executable file not found" "start.sh outputs zh error for Asia/Shanghai"
   assert_contains "$TMP_DIR/start-en.err" "Executable not found" "start.sh outputs en error for UTC"
 )
 pass "timezone-based zh/en language switching"
@@ -458,7 +458,7 @@ YML
 if ( cd "$LEGACY_COMPOSE" && ARTEX_LANG= TZ=Asia/Shanghai ./update.sh --upgrade --tag v0.3.35 --skip-git-pull --yes 2>"$TMP_DIR/legacy-zh.err" ); then
   fail "legacy 2-service docker-compose.yml should be rejected (zh)"
 fi
-assert_contains "$TMP_DIR/legacy-zh.err" "旧版单容器编排" "zh error mentions legacy compose"
+assert_contains "$TMP_DIR/legacy-zh.err" "Legacy single-container orchestration" "zh error mentions legacy compose"
 assert_contains "$TMP_DIR/legacy-zh.err" "RuoJi6/ARTEX/v0.3.35/docker-compose.yml" "zh error includes exact sync URL"
 if ( cd "$LEGACY_COMPOSE" && ARTEX_LANG= TZ=UTC ./update.sh --upgrade --tag v0.3.35 --skip-git-pull --yes 2>"$TMP_DIR/legacy-en.err" ); then
   fail "legacy 2-service docker-compose.yml should be rejected (en)"

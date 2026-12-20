@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 #
-# ARTEX Worker / Chat Sandbox 镜像：
-# 承载所有不受信任的工具执行（Bash / Python 脚本 / 扫描工具 / Playwright 浏览器），
-# 不含 ARTEX 主服务、不含 LLM Key、不含数据库凭据，以非 root 用户运行。
+# ARTEX Worker / Chat Sandbox Mirror:
+# Hosts all untrusted tool execution (Bash/Python scripts/scanning tools/Playwright browser),
+# Does not include ARTEX main service, does not include LLM Key, does not include database credentials, runs as non-root user.
 #
-# 本地构建：
+# Local build:
 #   docker build -f Dockerfile.sandbox -t ruoji6/artex-sandbox:latest .
 FROM node:22-bookworm-slim AS node-stage
 
@@ -13,9 +13,9 @@ FROM python:3.12-slim-bookworm
 ENV TZ=Asia/Shanghai \
     DEBIAN_FRONTEND=noninteractive
 
-# 基础渗透/脚本工具 + Chromium 最小运行库与中文字体：
-# 不使用 `playwright install --with-deps`，避免拉入无头容器不需要的
-# xvfb / libgl1-mesa-dri / libllvm15 / libz3 及 60MB+ 多语种字体包。
+# Basic penetration/script tools + Chromium minimum runtime library and Chinese fonts:
+# Do not use `playwright install --with-deps` to avoid pulling in unnecessary headerless containers
+# xvfb / libgl1-mesa-dri / libllvm15 / libz3 and 60MB+ multi-language font packages.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates ripgrep curl wget vim-tiny git jq unzip \
       tzdata procps libcap2-bin libatomic1 \
@@ -29,19 +29,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* \
               /usr/share/doc/* /usr/share/man/* /usr/share/info/*
 
-# 从官方 node:22-bookworm-slim 仅复制运行时 node 与 npm/npx，
-# 避免 NodeSource apt 源带入 65MB /usr/include/node 头文件、gnupg 与重复 python3.11。
+# Copy only runtime node from official node:22-bookworm-slim with npm/npx,
+# Avoid NodeSource apt source bringing in 65MB /usr/include/node header files, gnupg and duplicate python3.11.
 COPY --from=node-stage /usr/local/bin/node /usr/local/bin/node
 COPY --from=node-stage /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
     && node --version && npm --version
 
-# 预装 Playwright MCP 与 CLI 及 Chromium（直接装到全局路径供非 root 用户运行，
-# 浏览器访问目标站点完全隔离在沙箱容器内）。
-# 使用 --no-shell 跳过 playwright-mcp --browser chromium 不会使用的 chromium-headless-shell，
-# 同时裁剪非中英文语言包与 WidevineCdm DRM 组件。
-# 国内构建可传 --build-arg PLAYWRIGHT_DOWNLOAD_HOST=https://npmmirror.com/mirrors/playwright 加速。
+# Pre-installed Playwright MCP, CLI and Chromium (installed directly to the global path for non-root users to run,
+# Browser access to the target site is completely isolated within the sandbox container).
+# Use --no-shell to skip playwright-mcp --browser chromium will not use chromium-headless-shell,
+# Also crop non-Chinese and English language packs and WidevineCdm DRM components.
+# Domestic builds can be accelerated by passing --build-arg PLAYWRIGHT_DOWNLOAD_HOST=https://npmmirror.com/mirrors/playwright.
 ARG PLAYWRIGHT_DOWNLOAD_HOST=""
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     PLAYWRIGHT_DOWNLOAD_HOST=${PLAYWRIGHT_DOWNLOAD_HOST} \
@@ -62,23 +62,23 @@ RUN mkdir -p /ms-playwright /workspace /etc/artex /usr/local/share/ca-certificat
     && chmod -R a+rX /ms-playwright \
     && npm cache clean --force \
     && rm -rf /root/.npm /tmp/*
-# 常用渗透/脚本 Python 依赖
+# Common penetration/script Python dependencies
 RUN pip install --no-cache-dir requests httpx beautifulsoup4 pyyaml
 
-# 可选系统 CA 刷新辅助脚本（默认运行模式下由主服务直接只读挂载合并后的
-# /etc/ssl/certs/ca-certificates.crt，无需容器内 root 权限；若以 root 调试
-# 或自定义镜像启动，可运行此脚本通过 update-ca-certificates 注入 /etc/artex/ca.crt）。
+# Optional system CA refresh auxiliary script (in the default running mode, the main service directly mounts the merged read-only
+# /etc/ssl/certs/ca-certificates.crt, no need for root permissions in the container; if debugging as root
+# Or to customize the image startup, you can run this script to inject /etc/artex/ca.crt through update-ca-certificates).
 RUN printf '#!/bin/sh\nif [ -f /etc/artex/ca.crt ] && [ -w /usr/local/share/ca-certificates ]; then\n  cp /etc/artex/ca.crt /usr/local/share/ca-certificates/artex-mitm-ca.crt\n  update-ca-certificates >/dev/null 2>&1 || true\nfi\n' > /usr/local/bin/artex-update-ca.sh \
     && chmod +x /usr/local/bin/artex-update-ca.sh
 
-# 非 root 运行用户（UID/GID 1000，与 ARTEX_SANDBOX_USER 默认值对齐）。
+# Non-root running user (UID/GID 1000, aligned with ARTEX_SANDBOX_USER default).
 RUN groupadd -g 1000 sandbox \
     && useradd -u 1000 -g 1000 -m -s /bin/bash sandbox \
     && chown -R 1000:1000 /workspace
-# 剥离所有 SUID/SGID 位防止提权，仅授予 nmap / nping / ping 最小必需的 cap_net_raw+ep
-# 文件能力（注意仅 +ep 而非 +eip，确保子进程/NSE os.execute 不继承任何 capability），
-# 使非 root 沙箱用户（uid 1000）无需 sudo 即可执行 nmap -sU/-sS、nping 与 ping，
-# 同时普通脚本与进程依然保持 CapEff=0。
+# Strip all SUID/SGID bits to prevent privilege escalation and only grant nmap / nping / ping the minimum necessary cap_net_raw+ep
+# File capabilities (note only +ep and not +eip to ensure that the child process/NSE os.execute does not inherit any capability),
+# Enables non-root sandbox user (uid 1000) to execute nmap -sU/-sS, nping and ping without sudo,
+# At the same time, ordinary scripts and processes still maintain CapEff=0.
 RUN find / -xdev -perm /6000 -type f -exec chmod a-s {} + 2>/dev/null || true \
     && setcap cap_net_raw+ep /usr/bin/nmap \
     && (setcap cap_net_raw+ep /usr/bin/nping 2>/dev/null || true) \

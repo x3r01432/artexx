@@ -388,7 +388,7 @@ func TestDetachedIntentPinnedOwnerUsesPinnedResolver(t *testing.T) {
 		return nil, nil
 	})
 	err = e.runDetachedIntent(context.Background(), task, intentID, "request", "human", "agent")
-	if err == nil || !strings.Contains(err.Error(), "LLM 配置 #12 不可用") {
+	if err == nil || !strings.Contains(err.Error(), "LLM configuration #12 is not available") {
 		t.Fatalf("runDetachedIntent err=%v", err)
 	}
 	if pinnedCalls.Load() != 1 || snapshotCalls.Load() != 0 {

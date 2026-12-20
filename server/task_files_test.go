@@ -190,7 +190,7 @@ func TestTaskFilesTextAndPreview(t *testing.T) {
 		data          []byte
 		binary, large bool
 	}{
-		{"empty", nil, false, false}, {"utf8", []byte("文本\n"), false, false},
+		{"empty", nil, false, false}, {"utf8", []byte("Text\n"), false, false},
 		{"nul", []byte{'a', 0}, true, false}, {"invalid", []byte{0xff}, true, false},
 		{"boundary", bytes.Repeat([]byte{'a'}, maxWorkspaceRead), false, false},
 		{"large", bytes.Repeat([]byte{'a'}, maxWorkspaceRead+1), true, true},

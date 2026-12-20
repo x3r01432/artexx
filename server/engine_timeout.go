@@ -12,18 +12,18 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 
-// 任务级超时协调器(见 docs/任务级超时与收尾设计.md §4/§8.5)。
-// 绝对墙钟:每个带 timeout 的任务一个定时 goroutine,到点驱动有序收尾时序:
-//   ① settling → ② worker 停领新意图 / ③ planner 丢弃普通 notify
-//   ④ 等在跑 worker drain(受 grace) → ⑤ 终局一轮 planner 判定 → ⑥ 定终态(带守卫)
+// Task-level timeout coordinator (see docs/task-level timeout and wrap-up design.md §4/§8.5).
+// Absolute wall clock: Each task with timeout has a scheduled goroutine, and the point-driven end sequence is ordered:
+//   ① settling → ② worker stops receiving new intentions / ③ planner discards ordinary notify
+//   ④ Waiting for worker drain (grace) → ⑤ Final round of planner judgment → ⑥ Final state determined (with guard)
 
 const (
-	settleDrainGrace     = 90 * time.Second // 等在跑 worker 优雅收尾的上限;超过则硬 cancel
-	deadlinePollInterval = 2 * time.Second  // deadline 未盖章/LLM 未就绪时的轮询间隔
-	deadlineMaxSleep     = 30 * time.Second // 单次最长睡眠(便于周期复查终态)
+	settleDrainGrace     = 90 * time.Second // The upper limit for the graceful ending of the running worker; if it exceeds the limit, it will be hard to cancel.
+	deadlinePollInterval = 2 * time.Second  // polling interval when deadline is not stamped/LLM is not ready
+	deadlineMaxSleep     = 30 * time.Second // The longest sleep in a single time (facilitates periodic review of final state)
 )
 
-// ---------- settling 状态 ----------
+// ---------- settling state ----------
 
 func (e *Engine) isSettling(taskID string) bool {
 	v, _ := e.settling.Load(taskID)
@@ -37,7 +37,7 @@ func (e *Engine) markSettling(taskID string) bool {
 	return !loaded
 }
 
-// ---------- 在跑计数(worker.Execute + planner.Plan),用于 drain ----------
+// ---------- Running count (worker.Execute + planner.Plan), used to drain ----------
 
 func (e *Engine) inflightCounter(taskID string) *int64 {
 	v, _ := e.inflight.LoadOrStore(taskID, new(int64))
@@ -102,13 +102,13 @@ func (e *Engine) stampFirstRun(t *Task) {
 	}
 	dl, err := e.m.StampTaskFirstRun(t.ID)
 	if err != nil {
-		log.Printf("[deadline] task %s 盖章 first_run 失败: %v", t.ID, err)
-		e.stamped.Delete(t.ID) // 允许下次重试
+		log.Printf("[deadline] task %s stamp first_run failed: %v", t.ID, err)
+		e.stamped.Delete(t.ID) // Allow retry next time
 		return
 	}
 	if dl > 0 {
 		e.deadline.Store(t.ID, dl)
-		log.Printf("[deadline] task %s 首次运行,截止于 %s", t.ID, time.Unix(dl, 0).Format("2006-01-02 15:04:05"))
+		log.Printf("[deadline] task %s is run for the first time and ends at %s", t.ID, time.Unix(dl, 0).Format("2006-01-02 15:04:05"))
 	}
 }
 
@@ -123,7 +123,7 @@ func (e *Engine) clockCtx(base context.Context, t *Task, final bool) context.Con
 	return agent.WithTaskClock(base, agent.TaskClock{DeadlineUnix: dl, Final: final})
 }
 
-// ---------- 协调器 ----------
+// ---------- Coordinator ----------
 
 func needsNoResultCoordinator(t *Task) bool {
 	state := t.lifecycleSnapshot()
@@ -190,7 +190,7 @@ func (e *Engine) deadlineCoordinator(ctx context.Context, t *Task) {
 			if remaining <= 0 {
 				stop, err := e.checkNoResultCheckpoint(t)
 				if err != nil {
-					log.Printf("[no-result] task %s 检查失败: %v", t.ID, err)
+					log.Printf("[no-result] task %s check failed: %v", t.ID, err)
 					nap = deadlinePollInterval // DB errors never count as zero findings.
 				} else if stop {
 					e.settleTask(ctx, t, db.StopReasonNoResult)
@@ -235,14 +235,14 @@ func (e *Engine) checkNoResultCheckpoint(t *Task) (bool, error) {
 	})
 	severity := t.NoResultMinSeverity
 	if severity == "" {
-		severity = "不限"
+		severity = "No limit"
 	} else {
-		severity += "及以上"
+		severity += "and above"
 	}
-	summary := fmt.Sprintf("无成果检查通过：达标漏洞 %d/%d（等级%s），任务继续运行，之后不再检查", count, minimum, severity)
+	summary := fmt.Sprintf("Inspection passed without results: standard vulnerability %d/%d (level %s), the task continues to run, and will not be checked again.", count, minimum, severity)
 	if stop {
 		runtime := taskRunSeconds(state.ActiveRunSeconds, state.RunSegmentStartedAt, checked.Unix(), state.Status, state.Paused, state.Queued) - state.NoResultBaseSeconds
-		summary = fmt.Sprintf("无成果止损：已运行 %s，达标漏洞 %d/%d（等级%s），任务自动停止", time.Duration(runtime)*time.Second, count, minimum, severity)
+		summary = fmt.Sprintf("No results stop loss: %s has been run, the standard vulnerability %d/%d (level %s) is reached, and the task automatically stops", time.Duration(runtime)*time.Second, count, minimum, severity)
 	}
 	e.emitActivity(t, db.Activity{Worker: "system", Kind: "text", Summary: summary})
 	return stop, nil
@@ -253,36 +253,36 @@ func (e *Engine) settleTask(ctx context.Context, t *Task, reason string) {
 	if !e.markSettling(t.ID) {
 		return
 	}
-	log.Printf("[deadline] task %s 进入收尾时序,原因=%s", t.ID, reason)
+	log.Printf("[deadline] task %s enters the final sequence, reason = %s", t.ID, reason)
 
-	// ④ 等在跑 worker/planner drain(在跑 run 因夹逼的 MaxDuration 自行进收尾);
-	// 超过 grace 仍未清空 → 硬 cancel 该任务 exec ctx(settling-aware 分支正确归类)。
+	// ④ Wait for the worker/planner to drain (the run will end automatically due to the clamped MaxDuration);
+	// It has not been cleared after exceeding grace → hard cancel the task exec ctx (settling-aware branch is correctly classified).
 	hardStop := time.Now().Add(settleDrainGrace)
 	for e.inflightCount(t.ID) > 0 {
 		if time.Now().After(hardStop) {
-			log.Printf("[deadline] task %s drain 超时(%s),硬取消在跑 run", t.ID, settleDrainGrace)
+			log.Printf("[deadline] task %s drain timed out (%s), hard canceled while running run", t.ID, settleDrainGrace)
 			cause := agent.AbortSettleDrainTimeout
 			if reason == db.StopReasonNoResult {
 				cause = agent.AbortNoResultStop
 			}
 			e.cancelExec(t.ID, cause)
-			_ = sleepCtx(ctx, 3*time.Second) // 给 worker 分支一点时间落库/归类
+			_ = sleepCtx(ctx, 3*time.Second) // Give the worker branch some time to store/categorize
 			break
 		}
 		if sleepCtx(ctx, 500*time.Millisecond) {
-			return // 引擎整体关停
+			return // The entire engine shuts down
 		}
 	}
 
-	// ⑤ 终局一轮 planner(任务超时词,最后目标判定,不产新意图)。
+	// ⑤ Final round of planner (task timeout, final goal determination, no new intentions).
 	met := e.runFinalPlannerRound(ctx, t, reason)
 	if !e.beginTaskOperation(t.ID) {
 		return
 	}
 	defer e.decInflight(t.ID)
 
-	// ⑥ 定终态(带守卫):met → done(completed);否则 timeout。若常规路径已先落 done,
-	// 守卫(SetTaskStatusGuarded)会拒绝覆盖,保留 completed 语义。
+	// ⑥ Final state (with guard): met → done(completed); otherwise timeout. If the regular path has been done first,
+	// Guard (SetTaskStatusGuarded) will refuse to overwrite and retain completed semantics.
 	status := "timeout"
 	if met {
 		status = "done"
@@ -290,11 +290,11 @@ func (e *Engine) settleTask(ctx context.Context, t *Task, reason string) {
 	won, err := e.m.SetTaskStatusGuardedReason(t.ID, status, reason)
 	switch {
 	case err != nil:
-		log.Printf("[deadline] task %s 落终态失败: %v", t.ID, err)
+		log.Printf("[deadline] task %s failed to reach final state: %v", t.ID, err)
 	case won:
-		log.Printf("[deadline] task %s 收尾完成,终态=%s", t.ID, status)
+		log.Printf("[deadline] task %s is completed, final state = %s", t.ID, status)
 	default:
-		log.Printf("[deadline] task %s 收尾时已是终态,保留原状态", t.ID)
+		log.Printf("[deadline] task %s is in the final state when it ends, keep the original state", t.ID)
 	}
 }
 
@@ -318,27 +318,27 @@ func (e *Engine) runFinalPlannerRound(ctx context.Context, t *Task, reason strin
 		}
 		planner, _ = e.snapshotFor(t)
 	}
-	// 独立 ctx(不挂 execCancel,避免 pause/硬 cancel 打断这最后一轮),带 Final 注入任务超时词。
+	// Independent ctx (does not hang execCancel, avoids pause/hard cancel interrupting this last round), with Final to inject task timeout words.
 	fctx := e.clockCtx(ctx, t, true)
 	if !e.beginTaskOperation(t.ID) {
 		return false
 	}
 	defer e.decInflight(t.ID)
 	emit := func(r db.Activity) { e.emitActivity(t, r) }
-	label := "任务超时收尾"
+	label := "Task timeout ends"
 	if reason == db.StopReasonNoResult {
-		label = "无成果止损收尾"
+		label = "Stop loss without results"
 	}
 	e.emitActivity(t, db.Activity{Worker: "planner", Kind: "round",
-		Summary: fmt.Sprintf("%s·终局判定(第 %d 轮)", label, e.nextPlannerRound(t.ID))})
+		Summary: fmt.Sprintf("%s·Final Judgment (%d Round)", label, e.nextPlannerRound(t.ID))})
 	tTaskID, _ := strconv.ParseInt(t.ID, 10, 64)
 	e.BeginLLMCall(t.ID)
 	met, decision, err := planner.Plan(fctx, tTaskID, e.m.assets, t.Store, t.Goal, t.drainTriggers(), emit)
 	e.EndLLMCall(t.ID)
 	if err != nil {
-		log.Printf("[deadline] task %s 终局规划出错: %v", t.ID, err)
+		log.Printf("[deadline] task %s Final planning error: %v", t.ID, err)
 	} else if met {
-		log.Printf("[deadline] task %s 终局判定目标达成: %s", t.ID, decision)
+		log.Printf("[deadline] task %s Final judgment goal achieved: %s", t.ID, decision)
 	}
 	return met
 }

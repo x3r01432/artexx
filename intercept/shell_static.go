@@ -326,7 +326,7 @@ func generatedScriptWrites(fsys *scriptFS, stmt *syntax.Stmt, args []*syntax.Wor
 				}
 				path = absolute
 			}
-			writes = append(writes, scriptReference{path: path, generated: true, problem: "命令内脚本写入内容或执行路径不确定"})
+			writes = append(writes, scriptReference{path: path, generated: true, problem: "The writing content or execution path of the script in the command is uncertain"})
 		}
 	}
 	if allowSed && len(writes) == 1 && outputs == 1 && inputs == 0 && !appendOutput && topLevel && !stmt.Background {
@@ -420,7 +420,7 @@ func generatedScriptWrites(fsys *scriptFS, stmt *syntax.Stmt, args []*syntax.Wor
 			}
 			old, err := fsys.readScript(writes[0].path)
 			if err != nil && !os.IsNotExist(err) {
-				writes[0].problem = "脚本追加前内容无法读取：" + err.Error()
+				writes[0].problem = "The content cannot be read before the script is appended:" + err.Error()
 				return writes
 			}
 			content = string(old) + content

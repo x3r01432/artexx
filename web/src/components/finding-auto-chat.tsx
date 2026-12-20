@@ -68,7 +68,7 @@ export function FindingAutoChat({
     setRunning(false);
     setLoading(true);
     try {
-      const created = await api.createConversation(agentKey, `漏洞 #${findingId} · ${safeTitle}`);
+      const created = await api.createConversation(agentKey, `Bug #${findingId} · ${safeTitle}`);
       window.localStorage.setItem(storageKey, String(created.id));
       setConversation(created);
     } catch (error) {
@@ -84,7 +84,7 @@ export function FindingAutoChat({
       setConversation({
         id: initialConversationId,
         agent_key: agentKey,
-        title: `漏洞 #${findingId} · ${safeTitle}`,
+        title: `Bug #${findingId} · ${safeTitle}`,
         created_at: "",
         updated_at: "",
       });
@@ -95,7 +95,7 @@ export function FindingAutoChat({
       setConversation({
         id: storedID,
         agent_key: agentKey,
-        title: `漏洞 #${findingId} · ${safeTitle}`,
+        title: `Bug #${findingId} · ${safeTitle}`,
         created_at: "",
         updated_at: "",
       });
@@ -110,7 +110,7 @@ export function FindingAutoChat({
     let timer: ReturnType<typeof setTimeout>;
     const load = async () => {
       try {
-        const prefix = `漏洞 #${findingId} ·`;
+        const prefix = `Bug #${findingId} ·`;
         const page = await api.conversationsPage({ page: 1, limit: 50, agent_key: agentKey, q: prefix });
         if (!live) return;
         setHistory(page.conversations.filter((item) => item.agent_key === agentKey && item.title.startsWith(prefix)));
@@ -191,7 +191,7 @@ export function FindingAutoChat({
     setSending(true);
     setInput("");
     const firstQuestion = !messages.some((item) => item.kind === "user");
-    const message = firstQuestion ? `@[漏洞#${findingId} ${safeTitle}] ${question}` : question;
+    const message = firstQuestion ? `@[Vulnerability#${findingId} ${safeTitle}] ${question}` : question;
     try {
       await api.sendConversationMessage(conversation.id, message);
       setRunning(true);

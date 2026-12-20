@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-artex}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 设置 POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?please .env set up POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-artex}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -16,9 +16,9 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # 收敛宿主机 Docker API 权限：使用内置认证与策略校验代理，仅放行沙箱容器管理所需的最少接口，
-  # 强制非 root、无特权、禁用宿主机命名空间、受限数据目录挂载，且仅允许操作 artex-sbx-* 沙箱容器。
-  # 本服务仅挂载 artex-internal 网络，不接入 artex-sandbox，也不对宿主机公布 2375 端口。
+  # Convergence of host Docker API permissions: Use built-in authentication and policy verification agents to allow only the minimum interfaces required for sandbox container management.
+  # Forces non-root, no privileges, disables host namespace, restricted data directory mounting, and only allows operation of artex-sbx-* sandbox containers.
+  # This service only mounts the artex-internal network, does not connect to the artex-sandbox, and does not announce port 2375 to the host.
   docker-socket-proxy:
     image: ${ARTEX_IMAGE:-ruoji6/artex}:${ARTEX_TAG:-latest}
     entrypoint: ["/app/artex"]
@@ -27,16 +27,16 @@ services:
       TZ: Asia/Shanghai
       ARTEX_DOCKER_PROXY_LISTEN: ":2375"
       ARTEX_DOCKER_PROXY_SOCKET: "/var/run/docker.sock"
-      ARTEX_DOCKER_PROXY_TOKEN: ${ARTEX_DOCKER_PROXY_TOKEN:?新版配置尚未补全，请再运行一次 ./update.sh --upgrade（会自动补全 .env）/ New config not initialized - run ./update.sh --upgrade again (it fills in .env automatically)}
-      ARTEX_HOST_DATA_DIR: ${ARTEX_HOST_DATA_DIR:?新版配置尚未补全，请再运行一次 ./update.sh --upgrade（会自动补全 .env）/ New config not initialized - run ./update.sh --upgrade again (it fills in .env automatically)}
+      ARTEX_DOCKER_PROXY_TOKEN: ${ARTEX_DOCKER_PROXY_TOKEN:?The new version configuration has not been completed yet, Please run again ./update.sh --upgrade(Will automatically complete .env)/ New config not initialized - run ./update.sh --upgrade again (it fills in .env automatically)}
+      ARTEX_HOST_DATA_DIR: ${ARTEX_HOST_DATA_DIR:?The new version configuration has not been completed yet, Please run again ./update.sh --upgrade(Will automatically complete .env)/ New config not initialized - run ./update.sh --upgrade again (it fills in .env automatically)}
       ARTEX_SANDBOX_NETWORK: ${ARTEX_SANDBOX_NETWORK:-artex-sandbox}
       ARTEX_SANDBOX_ALLOW_NET_RAW: ${ARTEX_SANDBOX_ALLOW_NET_RAW:-true}
       ARTEX_SANDBOX_RUNTIME: ${ARTEX_SANDBOX_RUNTIME:-}
-      # 必须与 artex 服务的 ARTEX_SANDBOX_USER 一致；proxy 只放行这一个 uid:gid。
+      # It must be consistent with the ARTEX_SANDBOX_USER of the artex service; the proxy only releases this uid:gid.
       ARTEX_SANDBOX_USER: ${ARTEX_SANDBOX_USER:-1000:1000}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      # 只读挂入宿主机数据目录（同路径），供 proxy 逐级 Lstat 校验 bind 源，拒绝符号链接逃逸。
+      # Read-only mounts to the host data directory (same path) for the proxy to verify the bind source with Lstat level by level, and reject symbolic link escapes.
       - ${ARTEX_HOST_DATA_DIR}:${ARTEX_HOST_DATA_DIR}:ro
     networks:
       artex-internal:
@@ -49,7 +49,7 @@ services:
       retries: 10
     cap_drop:
       - ALL
-    # 只读遍历能力：逐级 Lstat 校验 bind 源时需要穿过宿主机上可能是 0750 的父目录（如 /home/ubuntu）。
+    # Read-only traversal capability: When verifying the bind source with level-by-level Lstat, you need to pass through the parent directory that may be 0750 on the host (such as /home/ubuntu).
     cap_add:
       - DAC_READ_SEARCH
     security_opt:
@@ -59,9 +59,9 @@ services:
     pids_limit: 64
     restart: unless-stopped
 
-  # 一次性：把 Postgres 的应用账号拆成非超级用户（artex 只拿这个账号的 DSN）。
-  # 超级用户口令只存在于 postgres 与本容器；控制面即使被攻破也无法 COPY ... FROM PROGRAM。
-  # 幂等：每次 up 都会确保角色存在、口令一致，并把 public 下的对象属主转给应用账号。
+  # One-time: Split the Postgres application account into non-superusers (artex only takes the DSN of this account).
+  # The superuser password only exists in postgres and this container; even if the control plane is compromised, it cannot COPY ... FROM PROGRAM.
+  # Idempotent: Each up will ensure that the role exists, the password is consistent, and the owner of the object under public is transferred to the application account.
   postgres-roles:
     image: postgres:16-alpine
     depends_on:
@@ -70,10 +70,10 @@ services:
     environment:
       PGHOST: postgres
       PGUSER: ${POSTGRES_USER:-artex}
-      PGPASSWORD: ${POSTGRES_PASSWORD:?请在 .env 设置 POSTGRES_PASSWORD}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?please .env set up POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB:-artex}
       APP_USER: ${ARTEX_PG_APP_USER:-artex_app}
-      APP_PASSWORD: ${ARTEX_PG_APP_PASSWORD:?新版配置尚未补全，请再运行一次 ./update.sh --upgrade（会自动补全 .env）/ New config not initialized - run ./update.sh --upgrade again (it fills in .env automatically)}
+      APP_PASSWORD: ${ARTEX_PG_APP_PASSWORD:?The new version configuration has not been completed yet, Please run again ./update.sh --upgrade(Will automatically complete .env)/ New config not initialized - run ./update.sh --upgrade again (it fills in .env automatically)}
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
@@ -97,9 +97,9 @@ services:
       - artex-internal
     restart: "no"
 
-  # 一次性：把 ./data 与 ./skills 的属主迁移到 ARTEX_RUN_AS（控制面以该非 root 身份运行）。
-  # GNU chown -R 默认不跟随符号链接、基于 fd 遍历，沙箱预置的符号链接无法把 chown 引到数据目录之外。
-  # 数据目录只在属主变化时整体迁移一次（.artex-owner 记录），skills 很小每次都校正。
+  # One-time: Migrate the owners of ./data and ./skills to ARTEX_RUN_AS (the control plane runs as this non-root identity).
+  # GNU chown -R does not follow symbolic links by default and is based on fd traversal. The symbolic links preset in the sandbox cannot lead chown outside the data directory.
+  # The data directory is only migrated as a whole when the owner changes (.artex-owner record), and the skills are small and corrected every time.
   artex-perms:
     image: ${ARTEX_IMAGE:-ruoji6/artex}:${ARTEX_TAG:-latest}
     user: "0:0"
@@ -123,7 +123,7 @@ services:
     network_mode: none
     cap_drop:
       - ALL
-    # chown -R 之后 /app/data（及既有 .artex-owner）归 ARTEX_RUN_AS，uid 0 写入 .artex-owner 需要 DAC_OVERRIDE。
+    # After chown -R, /app/data (and the existing .artex-owner) belongs to ARTEX_RUN_AS, and writing uid 0 to .artex-owner requires DAC_OVERRIDE.
     cap_add:
       - CHOWN
       - DAC_OVERRIDE
@@ -132,7 +132,7 @@ services:
 
   artex:
     image: ${ARTEX_IMAGE:-ruoji6/artex}:${ARTEX_TAG:-latest}
-    # 控制面不以 root 运行（必须与 ARTEX_SANDBOX_USER 一致，才能读写沙箱产生的工作区文件）。
+    # The control plane does not run as root (must be consistent with ARTEX_SANDBOX_USER to read and write workspace files generated by the sandbox).
     user: ${ARTEX_RUN_AS:-1000:1000}
     depends_on:
       postgres:
@@ -146,7 +146,7 @@ services:
     environment:
       TZ: Asia/Shanghai
       ARTEX_TAG: ${ARTEX_TAG:-}
-      # 非超级用户应用账号（由 postgres-roles 创建）；超级用户口令不进入控制面容器。
+      # Non-superuser application account (created by postgres-roles); superuser password does not enter the control plane container.
       ARTEX_PG_DSN: postgres://${ARTEX_PG_APP_USER:-artex_app}:${ARTEX_PG_APP_PASSWORD}@postgres:5432/${POSTGRES_DB:-artex}?sslmode=disable
       HOME: /tmp
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -160,32 +160,32 @@ services:
       ARTEX_TOOL_MEMORY_LIMIT_MB: ${ARTEX_TOOL_MEMORY_LIMIT_MB:-}
       ARTEX_TOOL_TIMEOUT_S: ${ARTEX_TOOL_TIMEOUT_S:-}
       ARTEX_TOOL_PIDS_LIMIT: ${ARTEX_TOOL_PIDS_LIMIT:-}
-      # 沙箱容器隔离配置（子 Agent 的 Bash / 文件 / 脚本 / Playwright 在独立容器内执行）
+      # Sandbox container isolation configuration (sub-Agent's Bash/File/Script/Playwright is executed in an independent container)
       ARTEX_SANDBOX_MODE: ${ARTEX_SANDBOX_MODE:-docker}
       ARTEX_DOCKER_HOST: ${ARTEX_DOCKER_HOST:-http://docker-socket-proxy:2375}
       ARTEX_DOCKER_PROXY_TOKEN: ${ARTEX_DOCKER_PROXY_TOKEN:-}
-      # 宿主机 Docker 早于 25 时设为 1.43；留空使用默认 1.44
+      # Set to 1.43 if the host Docker is older than 25; leave blank to use the default 1.44
       ARTEX_DOCKER_API_VERSION: ${ARTEX_DOCKER_API_VERSION:-}
       ARTEX_SANDBOX_IMAGE: ${ARTEX_SANDBOX_IMAGE:-ruoji6/artex-sandbox:latest}
       ARTEX_SANDBOX_NETWORK: ${ARTEX_SANDBOX_NETWORK:-artex-sandbox}
       ARTEX_SANDBOX_RUNTIME: ${ARTEX_SANDBOX_RUNTIME:-}
       ARTEX_SANDBOX_USER: ${ARTEX_SANDBOX_USER:-1000:1000}
-      # auto 自动探测 artex-sandbox 网桥网关地址（如 http://172.30.0.1:8788），兼容 enable_icc=false
+      # auto automatically detects the artex-sandbox bridge gateway address (such as http://172.30.0.1:8788), compatible enable_icc=false
       ARTEX_SANDBOX_PROXY_URL: ${ARTEX_SANDBOX_PROXY_URL:-auto}
-      ARTEX_HOST_DATA_DIR: ${ARTEX_HOST_DATA_DIR:?新版配置尚未补全，请再运行一次 ./update.sh --upgrade（会自动补全 .env）/ New config not initialized - run ./update.sh --upgrade again (it fills in .env automatically)}
+      ARTEX_HOST_DATA_DIR: ${ARTEX_HOST_DATA_DIR:?The new version configuration has not been completed yet, Please run again ./update.sh --upgrade(Will automatically complete .env)/ New config not initialized - run ./update.sh --upgrade again (it fills in .env automatically)}
       ARTEX_SANDBOX_MEMORY_MB: ${ARTEX_SANDBOX_MEMORY_MB:-2048}
       ARTEX_SANDBOX_CPUS: ${ARTEX_SANDBOX_CPUS:-2}
       ARTEX_SANDBOX_PIDS_LIMIT: ${ARTEX_SANDBOX_PIDS_LIMIT:-256}
       ARTEX_SANDBOX_SHM_MB: ${ARTEX_SANDBOX_SHM_MB:-512}
       ARTEX_SANDBOX_AUTO_STOP: ${ARTEX_SANDBOX_AUTO_STOP:-true}
       ARTEX_SANDBOX_SESSION_IDLE_MIN: ${ARTEX_SANDBOX_SESSION_IDLE_MIN:-20}
-      # 允许沙箱内经 file-cap 授权的 nmap/nping/ping 使用 CAP_NET_RAW（普通进程 CapEff=0）；
-      # 若运行不受信任的自定义镜像可设为 false 以强制开启 no-new-privileges:true
+      # Allow nmap/nping/ping authorized by file-cap in the sandbox to use CAP_NET_RAW (normal process CapEff=0);
+      # If you run an untrusted custom image, you can set it to false to force no-new-privileges:true
       ARTEX_SANDBOX_ALLOW_NET_RAW: ${ARTEX_SANDBOX_ALLOW_NET_RAW:-true}
       ARTEX_PROXY_BLOCK_PRIVATE: ${ARTEX_PROXY_BLOCK_PRIVATE:-false}
-      # 宿主机局域网地址。这些地址上的其他端口仍可扫描；:8787 / :8788 由抓包代理拒绝，避免沙箱借代理回连管理口。
+      # Host LAN address. Other ports on these addresses can still be scanned; :8787 / :8788 are rejected by the packet capture agent to prevent the sandbox from using the agent to connect back to the management port.
       ARTEX_PROXY_PROTECT_IPS: ${ARTEX_PROXY_PROTECT_IPS:-}
-      # 全流量透明代理网关配置（#218 Phase 3：与 artex-gateway 共享鉴权令牌）
+      # Full traffic transparent proxy gateway configuration (#218 Phase 3: Share authentication token with artex-gateway)
       ARTEX_SANDBOX_TRANSPARENT: ${ARTEX_SANDBOX_TRANSPARENT:-true}
       ARTEX_SANDBOX_DNS: ${ARTEX_SANDBOX_DNS:-}
       ARTEX_GATEWAY_TOKEN: ${ARTEX_GATEWAY_TOKEN:-}
@@ -193,18 +193,18 @@ services:
       - "8787:8787"
       - "8788:8788"
     volumes:
-      # 把数据目录（含 jwt.key、SQLite 等）绑定到项目根目录的 data/，
-      # 方便在宿主机直接查看/备份，容器重建也不丢。
+      # Bind the data directory (including jwt.key, SQLite, etc.) to data/ in the project root directory,
+      # It is convenient to view/backup directly on the host, and the container will not be lost when rebuilding.
       - ./data:/app/data
-      # 把项目根目录的 skills 挂进容器（覆盖镜像内置的 /app/skills）；
-      # 改 skill 无需重建镜像，容器读的就是宿主机这份。
+      # Hang the skills in the project root directory into the container (overwriting the built-in /app/skills in the image);
+      # There is no need to rebuild the image when changing the skill. What the container reads is the host.
       - ./skills:/app/skills
     networks:
       - artex-internal
-      # 直接接入 artex-sandbox 二层网段以消除网桥 SNAT，让抓包代理拿到真实沙箱容器源 IP（#218）。
-      # 需配合 scripts/artex-sandbox-firewall.sh 仅放行沙箱网桥到本容器 :8788，并阻断 :8787 管理口。
+      # Directly connect to the artex-sandbox Layer 2 network segment to eliminate bridge SNAT and allow the packet capture agent to obtain the real sandbox container source IP (#218).
+      # Need to cooperate with scripts/artex-sandbox-firewall.sh to only allow the sandbox bridge to this container: 8788, and block the :8787 management port.
       - artex-sandbox
-    # 主服务已剥离重工具链，资源上限主要用于控制面进程
+    # The main service has stripped off the heavy tool chain, and the resource limit is mainly used for control plane processes.
     cap_drop:
       - ALL
     security_opt:
@@ -214,8 +214,8 @@ services:
     pids_limit: ${ARTEX_PIDS_LIMIT:-512}
     restart: unless-stopped
 
-  # 独立透明代理网关（#218 Phase 3）：仅本容器持有 CAP_NET_ADMIN，接管 artex-sandbox 网桥的
-  # 全部 TCP / DNS / UDP 流量并阻断直连外网 NAT，沙箱容器继续保持非 root + CapDrop: ALL。
+  # Independent transparent proxy gateway (#218 Phase 3): Only this container holds CAP_NET_ADMIN, taking over the artex-sandbox bridge
+  # All TCP / DNS / UDP traffic and block direct external network NAT, the sandbox container continues to remain non-root + CapDrop: ALL.
   artex-gateway:
     image: ${ARTEX_GATEWAY_IMAGE:-ruoji6/artex-gateway}:${ARTEX_TAG:-latest}
     build:
@@ -252,10 +252,10 @@ services:
 
 networks:
   artex-internal:
-    # 固定名称（不带 compose 项目名前缀）。容器连接多个网络时，Docker 按网络名字母顺序
-    # 选择默认路由与端口发布所用的网络；若部署目录名为 ARTEX，自动生成的
-    # artex_artex-internal 会排在 artex-sandbox 之后，导致 8787/8788 被转发到沙箱网桥，
-    # 外部无法访问且本机请求被识别为沙箱来源。固定为 artex-internal 保证始终排在前面。
+    # Fixed name (without compose project name prefix). When a container is connected to multiple networks, Docker sorts them in alphabetical order by network name.
+    # Select the network used for default routing and port publishing; if the deployment directory is named ARTEX, the automatically generated
+    # artex_artex-internal will be queued after artex-sandbox, causing 8787/8788 to be forwarded to the sandbox bridge,
+    # Externally inaccessible and native requests are recognized as sandboxed origins. Fixed to artex-internal to ensure always coming first.
     name: artex-internal
     driver: bridge
   artex-sandbox:
@@ -266,10 +266,10 @@ networks:
         - subnet: ${ARTEX_SANDBOX_SUBNET:-172.30.0.0/16}
           gateway: ${ARTEX_SANDBOX_GATEWAY:-172.30.0.1}
     driver_opts:
-      # 关闭沙箱容器间互通，防止被反制的任务容器横向攻击其他任务容器。
-      # 沙箱经网桥网关访问宿主机上发布的 :8788 抓包代理。
-      # 宿主机还需执行 scripts/artex-sandbox-firewall.sh，丢掉沙箱网桥到 :8787、
-      # 内部网络（postgres / docker-socket-proxy）和 169.254.169.254 的直连。
+      # Turn off communication between sandbox containers to prevent counterattacked task containers from attacking other task containers laterally.
+      # The sandbox accesses the :8788 packet capture agent published on the host through the bridge gateway.
+      # The host also needs to execute scripts/artex-sandbox-firewall.sh and drop the sandbox bridge to: 8787,
+      # Direct connection to internal network (postgres/docker-socket-proxy) and 169.254.169.254.
       com.docker.network.bridge.enable_icc: "false"
 volumes:
   pgdata:

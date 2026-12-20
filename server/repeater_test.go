@@ -78,7 +78,7 @@ func TestRepeaterBlockedIPs(t *testing.T) {
 	}))
 	defer srv.Close()
 	code, _, body := repeaterTestSend(t, &Server{}, map[string]any{"url": srv.URL, "use_recording_proxy": false})
-	if code != http.StatusBadRequest || !strings.Contains(body, "拒绝") {
+	if code != http.StatusBadRequest || !strings.Contains(body, "reject") {
 		t.Fatalf("loopback status=%d body=%s", code, body)
 	}
 }
@@ -109,7 +109,7 @@ func TestRepeaterRejectsLegacyNumericHostsIncludingProxyPath(t *testing.T) {
 	defer proxy.Close()
 	s := &Server{m: &Manager{globalProxy: proxy.URL}}
 	code, _, body := repeaterTestSend(t, s, map[string]any{"url": "http://2130706433/"})
-	if code != http.StatusBadRequest || !strings.Contains(body, "拒绝") {
+	if code != http.StatusBadRequest || !strings.Contains(body, "reject") {
 		t.Fatalf("proxied legacy host status=%d body=%s", code, body)
 	}
 }
@@ -136,7 +136,7 @@ func TestRepeaterTransportBlocksSensitiveDial(t *testing.T) {
 	if conn != nil {
 		conn.Close()
 	}
-	if err == nil || !strings.Contains(err.Error(), "拒绝访问本机/链路本地地址 127.0.0.1") {
+	if err == nil || !strings.Contains(err.Error(), "Access denied to local/link-local address 127.0.0.1") {
 		t.Fatalf("dial should fail at the sensitive-address guard, got %v", err)
 	}
 }
@@ -309,7 +309,7 @@ func TestRepeaterRejectsCrossHostRedirect(t *testing.T) {
 	}))
 	defer redirect.Close()
 	_, out, _ := repeaterTestSend(t, &Server{}, map[string]any{"url": redirect.URL, "use_recording_proxy": false})
-	if out.Status != 0 || !strings.Contains(out.Error, "跨主机") {
+	if out.Status != 0 || !strings.Contains(out.Error, "Cross-host") {
 		t.Fatalf("redirect response=%+v", out)
 	}
 }
@@ -577,7 +577,7 @@ func TestRepeaterRawURLValidationAndSSRFGuard(t *testing.T) {
 	code, _, body := repeaterTestSend(t, s, map[string]any{
 		"url": "http://127.0.0.1/a\\b?id=1'", "use_recording_proxy": false,
 	})
-	if code != http.StatusBadRequest || !strings.Contains(body, "拒绝") {
+	if code != http.StatusBadRequest || !strings.Contains(body, "reject") {
 		t.Fatalf("opaque loopback status=%d body=%s", code, body)
 	}
 }

@@ -127,7 +127,7 @@ func (d *DB) DumpTables(ctx context.Context, emit func(BackupTable, func(io.Writ
 				return tag.RowsAffected(), err
 			}
 			if err := emit(table, copyTo); err != nil {
-				return fmt.Errorf("备份表 %s: %w", table.Name, err)
+				return fmt.Errorf("Backup table %s: %w", table.Name, err)
 			}
 		}
 		return nil
@@ -164,16 +164,16 @@ func checkRestoreTables(current, tables []BackupTable) error {
 	seen := make(map[string]bool, len(tables))
 	for _, table := range tables {
 		if seen[table.Name] {
-			return fmt.Errorf("备份中表 %s 重复", table.Name)
+			return fmt.Errorf("Table %s in backup is duplicated", table.Name)
 		}
 		seen[table.Name] = true
 		columns, ok := known[table.Name]
 		if !ok {
-			return fmt.Errorf("备份包含当前版本不存在的表 %s（备份可能来自更新的 ARTEX 版本）", table.Name)
+			return fmt.Errorf("The backup contains table %s which does not exist in the current version (the backup may be from a newer ARTEX version)", table.Name)
 		}
 		for _, column := range table.Columns {
 			if !columns[column] {
-				return fmt.Errorf("备份表 %s 含当前版本不存在的列 %s（备份可能来自更新的 ARTEX 版本）", table.Name, column)
+				return fmt.Errorf("Backup table %s contains column %s that does not exist in the current version (the backup may be from a newer ARTEX version)", table.Name, column)
 			}
 		}
 	}
@@ -224,22 +224,22 @@ func (d *DB) RestoreTables(ctx context.Context, tables []RestoreTable, move Path
 		}
 		for _, key := range keys {
 			if _, err := tx.Exec(ctx, fmt.Sprintf("ALTER TABLE %s DROP CONSTRAINT %s", key.table, ident(key.name))); err != nil {
-				return fmt.Errorf("暂时移除外键 %s: %w", key.name, err)
+				return fmt.Errorf("Temporarily remove foreign key %s: %w", key.name, err)
 			}
 		}
 		for _, name := range names {
 			if _, err := tx.Exec(ctx, "ALTER TABLE "+name+" DISABLE TRIGGER USER"); err != nil {
-				return fmt.Errorf("暂停触发器 %s: %w", name, err)
+				return fmt.Errorf("Pause trigger %s: %w", name, err)
 			}
 		}
 		if len(names) > 0 {
 			if _, err := tx.Exec(ctx, "TRUNCATE "+strings.Join(names, ", ")); err != nil {
-				return fmt.Errorf("清空当前数据: %w", err)
+				return fmt.Errorf("Clear current data: %w", err)
 			}
 		}
 		for _, table := range tables {
 			if err := copyIn(ctx, tx, table); err != nil {
-				return fmt.Errorf("恢复表 %s: %w", table.Name, err)
+				return fmt.Errorf("Restore table %s: %w", table.Name, err)
 			}
 		}
 		if move.From != "" && (move.From != move.To || move.FromSeparator != move.ToSeparator) {
@@ -249,7 +249,7 @@ func (d *DB) RestoreTables(ctx context.Context, tables []RestoreTable, move Path
 			if _, err := tx.Exec(ctx, `
 UPDATE task_archives SET archive_path = $2 || replace(substr(archive_path, length($1) + 1), $3, $4)
 WHERE left(archive_path, length($1)) = $1`, from, to, move.FromSeparator, move.ToSeparator); err != nil {
-				return fmt.Errorf("改写归档包路径: %w", err)
+				return fmt.Errorf("Rewrite the archive package path: %w", err)
 			}
 		}
 		// Any non-terminal task that was not paused when backed up (for example,
@@ -268,16 +268,16 @@ SET paused = true,
 WHERE deleted_at IS NULL
   AND paused = false
   AND status NOT IN ('done', 'failed', 'timeout')`); err != nil {
-			return fmt.Errorf("暂停恢复后的未完成任务: %w", err)
+			return fmt.Errorf("Unfinished tasks after suspension and resumption: %w", err)
 		}
 		for _, key := range keys {
 			if _, err := tx.Exec(ctx, fmt.Sprintf("ALTER TABLE %s ADD CONSTRAINT %s %s", key.table, ident(key.name), key.definition)); err != nil {
-				return fmt.Errorf("恢复外键 %s: %w", key.name, err)
+				return fmt.Errorf("Restore foreign key %s: %w", key.name, err)
 			}
 		}
 		for _, name := range names {
 			if _, err := tx.Exec(ctx, "ALTER TABLE "+name+" ENABLE TRIGGER USER"); err != nil {
-				return fmt.Errorf("恢复触发器 %s: %w", name, err)
+				return fmt.Errorf("Recovery trigger %s: %w", name, err)
 			}
 		}
 		if err := resetSequences(ctx, tx); err != nil {
@@ -320,7 +320,7 @@ func copyIn(ctx context.Context, tx pgx.Tx, table RestoreTable) error {
 		return err
 	}
 	if tag.RowsAffected() != table.Rows {
-		return fmt.Errorf("写入 %d 行，备份清单记录 %d 行", tag.RowsAffected(), table.Rows)
+		return fmt.Errorf("Write line %d, backup manifest records line %d", tag.RowsAffected(), table.Rows)
 	}
 	return nil
 }
@@ -355,7 +355,7 @@ WHERE n.nspname = current_schema() AND c.relkind = 'r' AND s.seq IS NOT NULL`)
 	for _, item := range serials {
 		statement := fmt.Sprintf("SELECT setval($1, COALESCE((SELECT max(%s) FROM %s), 0) + 1, false)", ident(item.column), ident(item.table))
 		if _, err := tx.Exec(ctx, statement, item.sequence); err != nil {
-			return fmt.Errorf("重置序列 %s: %w", item.sequence, err)
+			return fmt.Errorf("Reset sequence %s: %w", item.sequence, err)
 		}
 	}
 	return nil

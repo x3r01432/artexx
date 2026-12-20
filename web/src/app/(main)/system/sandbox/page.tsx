@@ -196,10 +196,10 @@ export default function SandboxPage() {
     try {
       await navigator.clipboard.writeText(cmd);
       setCopiedCmd(kind);
-      toast.success(L("升级命令已复制", "Upgrade command copied"));
+      toast.success(L("Upgrade command copied", "Upgrade command copied"));
       window.setTimeout(() => setCopiedCmd((prev) => (prev === kind ? "" : prev)), 2000);
     } catch {
-      toast.error(L("复制失败，请手动复制命令", "Copy failed, please copy manually"));
+      toast.error(L("Copy failed, please copy the command manually", "Copy failed, please copy manually"));
     }
   };
 
@@ -242,7 +242,7 @@ export default function SandboxPage() {
     setBusyKey(key);
     try {
       await api.startSandboxContainer(c.scope, c.owner_id);
-      toast.success(L(`容器 ${key} 已启动`, `Container ${key} started`));
+      toast.success(L(`Container ${key} started`, `Container ${key} started`));
       await load(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -256,7 +256,7 @@ export default function SandboxPage() {
     setBusyKey(key);
     try {
       await api.stopSandboxContainer(c.scope, c.owner_id);
-      toast.success(L(`容器 ${key} 已停止（内存已释放）`, `Container ${key} stopped`));
+      toast.success(L(`Container ${key} stopped (memory released)`, `Container ${key} stopped`));
       await load(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -288,8 +288,8 @@ export default function SandboxPage() {
       });
       toast.success(
         clearWs
-          ? L(`容器 ${key} 已重建并清空工作区`, `Container ${key} recreated with clean workspace`)
-          : L(`容器 ${key} 已重建（工作区文件已保留）`, `Container ${key} recreated`),
+          ? L(`Container ${key} was rebuilt and the workspace was cleared`, `Container ${key} recreated with clean workspace`)
+          : L(`Container ${key} rebuilt (workspace files preserved)`, `Container ${key} recreated`),
       );
       await load(true);
     } catch (e) {
@@ -307,7 +307,7 @@ export default function SandboxPage() {
     setBusyKey(key);
     try {
       await api.removeSandboxContainer(c.scope, c.owner_id);
-      toast.success(L(`容器 ${key} 已删除`, `Container ${key} removed`));
+      toast.success(L(`Container ${key} deleted`, `Container ${key} removed`));
       await load(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -320,7 +320,7 @@ export default function SandboxPage() {
     setPruning(true);
     try {
       const r = await api.pruneSandboxContainers();
-      toast.success(L(`已清理 ${r.removed} 个已停止的沙箱容器`, `Removed ${r.removed} stopped sandbox container(s)`));
+      toast.success(L(`${r.removed} stopped sandbox containers cleaned`, `Removed ${r.removed} stopped sandbox container(s)`));
       await load(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -344,7 +344,7 @@ export default function SandboxPage() {
       });
       formDirtyRef.current = false;
       applyStatus(updated, true);
-      toast.success(L("沙箱配置已保存（新创建或重建的容器生效）", "Sandbox settings saved"));
+      toast.success(L("Sandbox configuration saved (effective for newly created or rebuilt containers)", "Sandbox settings saved"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -353,8 +353,8 @@ export default function SandboxPage() {
   };
 
   const scopeBadge = (scope: string) => {
-    if (scope === "task") return <Badge variant="outline">{L("任务", "Task")}</Badge>;
-    if (scope === "session") return <Badge variant="secondary">{L("对话", "Chat")}</Badge>;
+    if (scope === "task") return <Badge variant="outline">{L("Task", "Task")}</Badge>;
+    if (scope === "session") return <Badge variant="secondary">{L("dialogue", "Chat")}</Badge>;
     return <Badge variant="secondary">{scope}</Badge>;
   };
 
@@ -366,30 +366,30 @@ export default function SandboxPage() {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="flex items-center gap-2 font-semibold text-xl tracking-tight">
               <BoxIcon className="size-5" />
-              {L("沙箱容器", "Sandbox Containers")}
+              {L("sandbox container", "Sandbox Containers")}
             </h1>
             {status ? (
               <Badge variant={status.enabled ? (status.available ? "default" : "destructive") : "secondary"}>
                 {status.enabled
                   ? status.available
                     ? `Docker · ${status.runtime || "runc"}`
-                    : L("Docker 不可用", "Docker Unavailable")
-                  : L("本地模式", "Local Mode")}
+                    : L("Docker is not available", "Docker Unavailable")
+                  : L("local mode", "Local Mode")}
               </Badge>
             ) : (
-              <Badge variant="secondary">{L("加载中…", "Loading…")}</Badge>
+              <Badge variant="secondary">{L("Loading…", "Loading…")}</Badge>
             )}
           </div>
           <p className="text-muted-foreground text-sm">
             {!status
-              ? L("正在读取沙箱运行状态与托管容器…", "Loading sandbox status and managed containers…")
+              ? L("Reading sandbox running status and managed containers...", "Loading sandbox status and managed containers…")
               : status.enabled
                 ? L(
-                    `统一管理所有任务与对话的隔离容器生命周期与资源占用（隔离网络：${status.network}，已禁用容器间互通）。`,
+                    `Unified management of the life cycle and resource usage of isolated containers for all tasks and conversations (isolated network: ${status.network}, inter-container interoperability disabled).`,
                     `Manage lifecycle and resource usage for isolated task and chat containers (network: ${status.network}, ICC disabled).`,
                   )
                 : L(
-                    "当前为本地执行模式，请按下方命令在宿主机升级至沙箱隔离版以启用任务与对话级容器隔离。",
+                    "It is currently in local execution mode. Please press the command below to upgrade to the sandbox isolation version on the host to enable task and session-level container isolation.",
                     "Running in local execution mode. Use the host command below to upgrade to the Docker sandbox edition.",
                   )}
           </p>
@@ -403,7 +403,7 @@ export default function SandboxPage() {
                   htmlFor="sandbox-auto-refresh"
                   className="cursor-pointer font-normal text-muted-foreground text-xs"
                 >
-                  {L("自动刷新", "Auto-refresh")}
+                  {L("Auto refresh", "Auto-refresh")}
                 </Label>
               </div>
               <Button
@@ -414,14 +414,14 @@ export default function SandboxPage() {
               >
                 <Trash2Icon className="mr-1.5 size-3.5" />
                 {pruning
-                  ? L("清理中…", "Pruning…")
-                  : L(`清理已停止 (${stoppedContainers.length})`, `Prune Stopped (${stoppedContainers.length})`)}
+                  ? L("Cleaning up…", "Pruning…")
+                  : L(`Cleanup stopped (${stoppedContainers.length})`, `Prune Stopped (${stoppedContainers.length})`)}
               </Button>
             </>
           ) : null}
           <Button size="sm" variant="outline" disabled={loading} onClick={() => void load(false, false, true)}>
             <RefreshCwIcon className={`mr-1.5 size-3.5 ${loading ? "animate-spin" : ""}`} />
-            {L("刷新", "Refresh")}
+            {L("Refresh", "Refresh")}
           </Button>
         </div>
       </div>
@@ -437,11 +437,11 @@ export default function SandboxPage() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <ShieldCheckIcon className="size-4 text-amber-600 dark:text-amber-400" />
-              {L("升级至沙箱隔离版（Sandbox）", "Upgrade to Sandbox Edition")}
+              {L("Upgrade to sandbox isolation version (Sandbox)", "Upgrade to Sandbox Edition")}
             </CardTitle>
             <CardDescription>
               {L(
-                "页面内「一键更新」仅替换容器内的 artex 主控程序，不会自动拉起 docker-socket-proxy、artex-gateway 透明网关与独立沙箱容器。请在宿主机原部署目录执行以下命令完成切换：",
+                "The \"one-click update\" on the page only replaces the artex main control program in the container, and will not automatically pull up docker-socket-proxy, artex-gateway transparent gateway and independent sandbox containers. Please execute the following command in the original deployment directory of the host to complete the switch:",
                 "In-app updates only replace the artex binary inside the container and cannot start docker-socket-proxy, artex-gateway, or isolated sandbox containers. Run the following commands on the host in your deployment directory to switch:",
               )}
             </CardDescription>
@@ -449,7 +449,7 @@ export default function SandboxPage() {
           <CardContent className="space-y-3.5">
             <div className="space-y-1.5">
               <p className="font-medium text-foreground text-xs">
-                {L("方式一：git clone 部署目录", "Option 1: Git clone deployment")}
+                {L("Method 1: git clone deployment directory", "Option 1: Git clone deployment")}
               </p>
               <div className="flex items-start justify-between gap-3 rounded-md border bg-background px-3.5 py-2.5">
                 <div className="flex min-w-0 items-start gap-2.5">
@@ -469,7 +469,7 @@ export default function SandboxPage() {
                   ) : (
                     <CopyIcon className="size-3.5" />
                   )}
-                  {copiedCmd === "git" ? L("已复制", "Copied") : L("复制命令", "Copy")}
+                  {copiedCmd === "git" ? L("Copied", "Copied") : L("copy command", "Copy")}
                 </Button>
               </div>
             </div>
@@ -477,7 +477,7 @@ export default function SandboxPage() {
             <div className="space-y-1.5">
               <p className="font-medium text-foreground text-xs">
                 {L(
-                  "方式二：非 git 部署目录（仅含 docker-compose.yml 与 .env，自动备份并同步新版编排与脚本）",
+                  "Method 2: Non-git deployment directory (only docker-compose.yml and .env, automatically back up and synchronize new version of orchestration and scripts)",
                   "Option 2: Non-Git deployment (backs up docker-compose.yml and syncs latest compose & scripts)",
                 )}
               </p>
@@ -499,14 +499,14 @@ export default function SandboxPage() {
                   ) : (
                     <CopyIcon className="size-3.5" />
                   )}
-                  {copiedCmd === "sync" ? L("已复制", "Copied") : L("复制命令", "Copy")}
+                  {copiedCmd === "sync" ? L("Copied", "Copied") : L("copy command", "Copy")}
                 </Button>
               </div>
             </div>
 
             <p className="text-muted-foreground text-xs leading-relaxed">
               {L(
-                "升级会保留原有 PostgreSQL 数据、./data 与 ./skills，并启动 4 个服务容器（postgres、docker-socket-proxy、artex、artex-gateway）。切换后无法回滚但会显著提高运行安全性；完成后刷新本页即可进入 Docker 沙箱模式。",
+                "The upgrade will retain the original PostgreSQL data, ./data and ./skills, and start 4 service containers (postgres, docker-socket-proxy, artex, artex-gateway). After switching, you cannot roll back but it will significantly improve operational security; refresh this page after completion to enter Docker sandbox mode.",
                 "Preserves PostgreSQL data, ./data, and ./skills, and starts 4 services (postgres, docker-socket-proxy, artex, artex-gateway). This switch is irreversible but significantly improves isolation security; refresh this page after upgrading.",
               )}
             </p>
@@ -519,11 +519,11 @@ export default function SandboxPage() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base text-amber-700 dark:text-amber-400">
               <ShieldAlertIcon className="size-4" />
-              {L("需在宿主机完成安全升级（Docker 代理加固）", "Host Security Upgrade Required (Docker Proxy Hardening)")}
+              {L("Security upgrade needs to be completed on the host machine (Docker agent hardening)", "Host Security Upgrade Required (Docker Proxy Hardening)")}
             </CardTitle>
             <CardDescription>
               {L(
-                "当前仍在使用旧版无认证 docker-socket-proxy。请在宿主机部署目录执行以下任一条命令切换到内置认证最小权限代理并自动写入防火墙隔离规则；执行完成后本提示将自动消失：",
+                "The old version of docker-socket-proxy without authentication is currently still used. Please execute any of the following commands in the host deployment directory to switch to the built-in authentication least privilege agent and automatically write the firewall isolation rules; this prompt will disappear automatically after the execution is completed:",
                 "Still running the legacy unauthenticated docker-socket-proxy. Run one of the commands below on the host to switch to the built-in authenticating least-privilege proxy and apply firewall isolation — this notice disappears automatically once done:",
               )}
             </CardDescription>
@@ -531,7 +531,7 @@ export default function SandboxPage() {
           <CardContent className="space-y-3.5">
             <div className="space-y-1.5">
               <p className="font-medium text-foreground text-xs">
-                {L("方式一：git clone 部署目录", "Option 1: Git clone deployment")}
+                {L("Method 1: git clone deployment directory", "Option 1: Git clone deployment")}
               </p>
               <div className="flex items-start justify-between gap-3 rounded-md border bg-background px-3.5 py-2.5">
                 <div className="flex min-w-0 items-start gap-2.5">
@@ -551,7 +551,7 @@ export default function SandboxPage() {
                   ) : (
                     <CopyIcon className="size-3.5" />
                   )}
-                  {copiedCmd === "git" ? L("已复制", "Copied") : L("复制命令", "Copy")}
+                  {copiedCmd === "git" ? L("Copied", "Copied") : L("copy command", "Copy")}
                 </Button>
               </div>
             </div>
@@ -559,7 +559,7 @@ export default function SandboxPage() {
             <div className="space-y-1.5">
               <p className="font-medium text-foreground text-xs">
                 {L(
-                  "方式二：非 git 部署目录（自动备份并同步新版编排与脚本）",
+                  "Method 2: Non-git deployment directory (automatically back up and synchronize new versions of arrangements and scripts)",
                   "Option 2: Non-Git deployment (backs up docker-compose.yml and syncs latest compose & scripts)",
                 )}
               </p>
@@ -581,7 +581,7 @@ export default function SandboxPage() {
                   ) : (
                     <CopyIcon className="size-3.5" />
                   )}
-                  {copiedCmd === "sync" ? L("已复制", "Copied") : L("复制命令", "Copy")}
+                  {copiedCmd === "sync" ? L("Copied", "Copied") : L("copy command", "Copy")}
                 </Button>
               </div>
             </div>
@@ -596,7 +596,7 @@ export default function SandboxPage() {
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center gap-1.5 text-xs">
                 <ActivityIcon className="size-3.5 shrink-0 text-emerald-500" />
-                <span className="truncate">{L("运行中容器", "Running Containers")}</span>
+                <span className="truncate">{L("Running container", "Running Containers")}</span>
               </CardDescription>
               <CardTitle className="text-2xl tabular-nums">
                 {runningContainers.length}
@@ -609,7 +609,7 @@ export default function SandboxPage() {
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center gap-1.5 text-xs">
                 <SquareIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate">{L("已停止（内存已释放）", "Stopped (Memory Freed)")}</span>
+                <span className="truncate">{L("Stopped (memory released)", "Stopped (Memory Freed)")}</span>
               </CardDescription>
               <CardTitle className="text-2xl tabular-nums">{stoppedContainers.length}</CardTitle>
             </CardHeader>
@@ -619,11 +619,11 @@ export default function SandboxPage() {
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center gap-1.5 text-xs">
                 <HardDriveIcon className="size-3.5 shrink-0 text-blue-500" />
-                <span className="truncate">{L("运行容器总内存", "Active Memory Usage")}</span>
+                <span className="truncate">{L("Total memory of running container", "Active Memory Usage")}</span>
               </CardDescription>
               <CardTitle className="text-2xl tabular-nums">{fmtBytes(totalMemUsage)}</CardTitle>
               <div className="truncate text-[11px] text-muted-foreground">
-                {L(`单容器上限 ${status.memory_mb} MiB`, `Cap ${status.memory_mb} MiB / container`)}
+                {L(`Maximum limit for single container ${status.memory_mb} MiB`, `Cap ${status.memory_mb} MiB / container`)}
               </div>
             </CardHeader>
           </Card>
@@ -632,11 +632,11 @@ export default function SandboxPage() {
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center gap-1.5 text-xs">
                 <CpuIcon className="size-3.5 shrink-0 text-amber-500" />
-                <span className="truncate">{L("总 CPU / 活跃执行", "Total CPU / Active Runs")}</span>
+                <span className="truncate">{L("Total CPU/Active Executions", "Total CPU / Active Runs")}</span>
               </CardDescription>
               <CardTitle className="text-2xl tabular-nums">{totalCpu.toFixed(1)}%</CardTitle>
               <div className="truncate text-[11px] text-muted-foreground">
-                {L(`活跃执行 ${totalActiveRuns}`, `${totalActiveRuns} active run(s)`)}
+                {L(`Active execution ${totalActiveRuns}`, `${totalActiveRuns} active run(s)`)}
               </div>
             </CardHeader>
           </Card>
@@ -648,11 +648,11 @@ export default function SandboxPage() {
           <TabsList>
             <TabsTrigger value="containers" className="gap-1.5">
               <BoxIcon className="size-3.5" />
-              {L(`托管容器 (${containers.length})`, `Containers (${containers.length})`)}
+              {L(`Managed container (${containers.length})`, `Containers (${containers.length})`)}
             </TabsTrigger>
             <TabsTrigger value="settings" className="gap-1.5">
               <Settings2Icon className="size-3.5" />
-              {L("全局配额与策略", "Limits & Policy")}
+              {L("Global quotas and policies", "Limits & Policy")}
             </TabsTrigger>
           </TabsList>
 
@@ -664,7 +664,7 @@ export default function SandboxPage() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={L(
-                    "搜索任务名、归属 ID、容器 ID 或镜像…",
+                    "Search for task name, ownership ID, container ID or image…",
                     "Search task title, owner ID, container ID, or image…",
                   )}
                   className="h-8 pl-8 text-xs"
@@ -675,9 +675,9 @@ export default function SandboxPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{L("全部类型", "All Scopes")}</SelectItem>
-                  <SelectItem value="task">{L("仅任务容器", "Tasks Only")}</SelectItem>
-                  <SelectItem value="session">{L("仅对话容器", "Chats Only")}</SelectItem>
+                  <SelectItem value="all">{L("All types", "All Scopes")}</SelectItem>
+                  <SelectItem value="task">{L("task container only", "Tasks Only")}</SelectItem>
+                  <SelectItem value="session">{L("Conversation container only", "Chats Only")}</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={stateFilter} onValueChange={(v) => setStateFilter(v as "all" | "running" | "stopped")}>
@@ -685,9 +685,9 @@ export default function SandboxPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{L("全部状态", "All States")}</SelectItem>
-                  <SelectItem value="running">{L("运行中", "Running")}</SelectItem>
-                  <SelectItem value="stopped">{L("已停止", "Stopped")}</SelectItem>
+                  <SelectItem value="all">{L("All status", "All States")}</SelectItem>
+                  <SelectItem value="running">{L("Running", "Running")}</SelectItem>
+                  <SelectItem value="stopped">{L("Stopped", "Stopped")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -696,11 +696,11 @@ export default function SandboxPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{L("归属与容器", "Owner & Container")}</TableHead>
-                    <TableHead>{L("状态与时长", "State & Uptime")}</TableHead>
-                    <TableHead className="min-w-[160px]">{L("实时资源", "Resources")}</TableHead>
-                    <TableHead>{L("镜像与创建时间", "Image & Created")}</TableHead>
-                    <TableHead className="text-right">{L("生命周期操作", "Lifecycle")}</TableHead>
+                    <TableHead>{L("Ownership and Containers", "Owner & Container")}</TableHead>
+                    <TableHead>{L("status and duration", "State & Uptime")}</TableHead>
+                    <TableHead className="min-w-[160px]">{L("real-time resources", "Resources")}</TableHead>
+                    <TableHead>{L("Image and creation time", "Image & Created")}</TableHead>
+                    <TableHead className="text-right">{L("life cycle operations", "Lifecycle")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -709,10 +709,10 @@ export default function SandboxPage() {
                       <TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">
                         {containers.length === 0
                           ? L(
-                              "暂无沙箱容器（任务或对话执行命令/脚本/浏览器时会自动按需创建）",
+                              "There is currently no sandbox container (it will be automatically created on demand when a task or conversation executes a command/script/browser)",
                               "No sandbox containers yet (created on demand when tasks or chats execute tools)",
                             )
-                          : L("没有符合当前筛选条件的容器", "No containers match the current filter")}
+                          : L("There are no containers matching the current filter criteria", "No containers match the current filter")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -745,7 +745,7 @@ export default function SandboxPage() {
                                 )}
                                 {c.task_running ? (
                                   <Badge variant="default" className="h-4 px-1.5 text-[10px]">
-                                    {L("任务运行中", "Task Active")}
+                                    {L("Task running", "Task Active")}
                                   </Badge>
                                 ) : null}
                               </div>
@@ -779,12 +779,12 @@ export default function SandboxPage() {
                                   }`}
                                 />
                                 <Badge variant={running ? "default" : "secondary"} className="text-[11px]">
-                                  {running ? L("运行中", "running") : c.state}
+                                  {running ? L("Running", "running") : c.state}
                                 </Badge>
                               </div>
                               <div className="text-[11px] text-muted-foreground">{c.status_text || c.state}</div>
                               <div className="font-mono text-[11px] text-muted-foreground">
-                                {L("活跃执行", "active")}={c.active_runs}
+                                {L("active execution", "active")}={c.active_runs}
                               </div>
                             </div>
                           </TableCell>
@@ -816,7 +816,7 @@ export default function SandboxPage() {
                               </div>
                             ) : (
                               <span className="text-xs text-muted-foreground">
-                                {L("已释放（容器未运行）", "Freed (stopped)")}
+                                {L("Released (container is not running)", "Freed (stopped)")}
                               </span>
                             )}
                           </TableCell>
@@ -841,7 +841,7 @@ export default function SandboxPage() {
                                   onClick={() => void handleStart(c)}
                                 >
                                   <PlayIcon className="size-3" />
-                                  {L("启动", "Start")}
+                                  {L("start", "Start")}
                                 </Button>
                               ) : (
                                 <Button
@@ -852,7 +852,7 @@ export default function SandboxPage() {
                                   onClick={() => handleStopClick(c)}
                                 >
                                   <SquareIcon className="size-3" />
-                                  {L("停止", "Stop")}
+                                  {L("stop", "Stop")}
                                 </Button>
                               )}
                               <Button
@@ -866,7 +866,7 @@ export default function SandboxPage() {
                                 }}
                               >
                                 <RotateCcwIcon className="size-3" />
-                                {L("重建", "Recreate")}
+                                {L("rebuild", "Recreate")}
                               </Button>
                               <Button
                                 size="icon-sm"
@@ -874,7 +874,7 @@ export default function SandboxPage() {
                                 className="h-7 w-7 text-destructive hover:text-destructive"
                                 disabled={isBusy}
                                 onClick={() => setRemoveTarget(c)}
-                                title={L("删除容器", "Delete container")}
+                                title={L("Delete container", "Delete container")}
                               >
                                 <Trash2Icon className="size-3.5" />
                               </Button>
@@ -894,11 +894,11 @@ export default function SandboxPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">
-                  {L("默认镜像、资源配额与自动停机策略", "Default Image, Limits & Auto-Stop Policy")}
+                  {L("Default image, resource quota and automatic shutdown policy", "Default Image, Limits & Auto-Stop Policy")}
                 </CardTitle>
                 <CardDescription>
                   {L(
-                    "保存后会持久化到数据库，并对新创建或手动「重建」的容器生效。",
+                    "After saving, it will be persisted to the database and take effect on newly created or manually \"rebuilt\" containers.",
                     "Persisted to the database and applied to newly created or recreated containers.",
                   )}
                 </CardDescription>
@@ -906,7 +906,7 @@ export default function SandboxPage() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   <div className="space-y-1">
-                    <Label className="text-xs">{L("沙箱工具镜像", "Sandbox Image")}</Label>
+                    <Label className="text-xs">{L("Sandbox tool image", "Sandbox Image")}</Label>
                     <Input
                       value={image}
                       onChange={(e) => {
@@ -917,7 +917,7 @@ export default function SandboxPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">{L("单容器内存上限 (MiB)", "Memory Limit (MiB)")}</Label>
+                    <Label className="text-xs">{L("Single container memory limit (MiB)", "Memory Limit (MiB)")}</Label>
                     <Input
                       type="number"
                       min={256}
@@ -929,7 +929,7 @@ export default function SandboxPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">{L("单容器 CPU 核数", "CPU Cores")}</Label>
+                    <Label className="text-xs">{L("Number of CPU cores in a single container", "CPU Cores")}</Label>
                     <Input
                       type="number"
                       step="0.5"
@@ -942,7 +942,7 @@ export default function SandboxPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">{L("进程数上限 (PIDs)", "PIDs Limit")}</Label>
+                    <Label className="text-xs">{L("Maximum number of processes (PIDs)", "PIDs Limit")}</Label>
                     <Input
                       type="number"
                       min={32}
@@ -954,7 +954,7 @@ export default function SandboxPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">{L("共享内存 /dev/shm (MiB)", "Shared Memory (MiB)")}</Label>
+                    <Label className="text-xs">{L("Shared memory /dev/shm (MiB)", "Shared Memory (MiB)")}</Label>
                     <Input
                       type="number"
                       min={64}
@@ -967,7 +967,7 @@ export default function SandboxPage() {
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs">
-                      {L("容器运行时（留空默认 runc / 可填 runsc）", "Runtime (blank=runc, or runsc)")}
+                      {L("Container runtime (leave blank to default to runc / fill in runsc)", "Runtime (blank=runc, or runsc)")}
                     </Label>
                     <Input
                       value={runtime}
@@ -991,11 +991,11 @@ export default function SandboxPage() {
                     />
                     <div>
                       <div className="text-xs font-medium">
-                        {L("任务结束或暂停后自动停止容器", "Auto-stop container on task finish or pause")}
+                        {L("Automatically stop the container after the task ends or is paused", "Auto-stop container on task finish or pause")}
                       </div>
                       <div className="text-[11px] text-muted-foreground">
                         {L(
-                          "释放内存与 CPU，工作区文件保留，恢复任务时自动秒级重启。",
+                          "Release memory and CPU, retain workspace files, and automatically restart in seconds when resuming tasks.",
                           "Frees RAM and CPU while keeping workspace files for fast resume.",
                         )}
                       </div>
@@ -1003,7 +1003,7 @@ export default function SandboxPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Label className="text-xs text-muted-foreground">
-                      {L("对话空闲停机(分钟)", "Chat idle stop (min)")}
+                      {L("Conversation idle downtime (minutes)", "Chat idle stop (min)")}
                     </Label>
                     <Input
                       className="h-8 w-20"
@@ -1016,7 +1016,7 @@ export default function SandboxPage() {
                       }}
                     />
                     <Button size="sm" disabled={saving} onClick={() => void handleSaveSettings()}>
-                      {saving ? L("保存中…", "Saving…") : L("保存配置", "Save")}
+                      {saving ? L("Saving…", "Saving…") : L("Save configuration", "Save")}
                     </Button>
                   </div>
                 </div>
@@ -1031,19 +1031,19 @@ export default function SandboxPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {L("确认停止正在运行任务的沙箱容器？", "Stop container for a running task?")}
+              {L("Confirm to stop the sandbox container running the task?", "Stop container for a running task?")}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {stopTarget
                 ? L(
-                    `任务 #${stopTarget.owner_id} 当前正在运行，停止容器 ${stopTarget.short_id || stopTarget.name} 会同时暂停该任务。工作区文件会保留。`,
+                    `Task #${stopTarget.owner_id} is currently running, stopping container ${stopTarget.short_id || stopTarget.name} will also pause the task. Workspace files are retained.`,
                     `Task #${stopTarget.owner_id} is currently running. Stopping container ${stopTarget.short_id || stopTarget.name} will pause the task. Workspace files will be kept.`,
                   )
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{L("取消", "Cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>{L("Cancel", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (stopTarget) {
@@ -1053,7 +1053,7 @@ export default function SandboxPage() {
                 }
               }}
             >
-              {L("暂停任务并停止容器", "Pause Task & Stop")}
+              {L("Pause tasks and stop containers", "Pause Task & Stop")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1063,16 +1063,16 @@ export default function SandboxPage() {
       <AlertDialog open={Boolean(recreateTarget)} onOpenChange={(o) => !o && setRecreateTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{L("重建沙箱容器", "Recreate Sandbox Container")}</AlertDialogTitle>
+            <AlertDialogTitle>{L("Rebuild the sandbox container", "Recreate Sandbox Container")}</AlertDialogTitle>
             <AlertDialogDescription>
               {recreateTarget
                 ? recreateTarget.task_running
                   ? L(
-                      `将暂停任务 #${recreateTarget.owner_id}，销毁旧容器并按最新镜像和配额重新创建。`,
+                      `Task #${recreateTarget.owner_id} will be paused, the old container destroyed and recreated with the latest image and quota.`,
                       `This will pause task #${recreateTarget.owner_id}, destroy the old container, and create a fresh one with the latest image and limits.`,
                     )
                   : L(
-                      `将销毁容器 ${recreateTarget.scope}:${recreateTarget.owner_id} 并按最新镜像和配额重新创建启动。`,
+                      `Container ${recreateTarget.scope}:${recreateTarget.owner_id} will be destroyed and re-created with the latest image and quota for startup.`,
                       `This will destroy container ${recreateTarget.scope}:${recreateTarget.owner_id} and start a fresh one with the latest image and limits.`,
                     )
                 : null}
@@ -1087,20 +1087,20 @@ export default function SandboxPage() {
             />
             <Label htmlFor="sandbox-recreate-wipe" className="block cursor-pointer space-y-0.5 font-normal">
               <div className="font-medium text-foreground">
-                {L("同时清空工作区文件 (/workspace)", "Also clear workspace files (/workspace)")}
+                {L("Also clear the workspace files (/workspace)", "Also clear workspace files (/workspace)")}
               </div>
               <div className="text-muted-foreground">
                 {L(
-                  "默认保留工作区脚本、截图和附件；如怀疑环境被污染可勾选彻底清空。",
+                  "Workspace scripts, screenshots, and attachments are retained by default; if you suspect that the environment is contaminated, you can check to clear it completely.",
                   "Workspace files are kept by default. Check this to wipe all files inside /workspace.",
                 )}
               </div>
             </Label>
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel>{L("取消", "Cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>{L("Cancel", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={() => void executeRecreate()}>
-              {recreateClearWorkspace ? L("清空并重建", "Wipe & Recreate") : L("确认重建", "Recreate")}
+              {recreateClearWorkspace ? L("Empty and rebuild", "Wipe & Recreate") : L("Confirm rebuild", "Recreate")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1110,28 +1110,28 @@ export default function SandboxPage() {
       <AlertDialog open={Boolean(removeTarget)} onOpenChange={(o) => !o && setRemoveTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{L("删除沙箱容器", "Delete Sandbox Container")}</AlertDialogTitle>
+            <AlertDialogTitle>{L("Delete sandbox container", "Delete Sandbox Container")}</AlertDialogTitle>
             <AlertDialogDescription>
               {removeTarget
                 ? removeTarget.task_running
                   ? L(
-                      `任务 #${removeTarget.owner_id} 正在运行，删除容器会同时暂停该任务并销毁容器层（宿主机工作区目录保留，下次执行时将自动新建容器）。`,
+                      `Task #${removeTarget.owner_id} is running. Deleting the container will also suspend the task and destroy the container layer (the host workspace directory is retained, and a new container will be automatically created the next time it is executed).`,
                       `Task #${removeTarget.owner_id} is running. Deleting will pause the task and remove the container (host workspace files are preserved).`,
                     )
                   : L(
-                      `确定彻底删除容器 ${removeTarget.scope}:${removeTarget.owner_id}（${removeTarget.short_id || removeTarget.name}）吗？宿主机工作区文件会保留，后续执行将按需重新创建。`,
+                      `Are you sure you want to completely delete container ${removeTarget.scope}:${removeTarget.owner_id} (${removeTarget.short_id || removeTarget.name})? Host workspace files are retained and will be recreated as needed for subsequent executions.`,
                       `Remove container ${removeTarget.scope}:${removeTarget.owner_id} (${removeTarget.short_id || removeTarget.name})? Host workspace files are preserved.`,
                     )
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{L("取消", "Cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>{L("Cancel", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => void executeRemove()}
             >
-              {L("确认删除", "Delete")}
+              {L("Confirm deletion", "Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

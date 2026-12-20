@@ -1009,7 +1009,7 @@ export function ScheduleCalendarWorkspace({
     return translate("schedule.calendar.inDays", { count: Math.round(hrs / 24) });
   };
 
-  // Period header label (e.g. "Nov – Dec 2026", "2026年12月", or "2026年").
+  // Period header label (e.g. "Nov – Dec 2026", "December 2026", or "2026").
   const headerRangeLabel = React.useMemo(() => {
     const fmtMonthYear = (y: number, m: number) =>
       dateFormatters.monthYearShortFmt.format(new Date(Date.UTC(y, m - 1, 15)));
@@ -1696,7 +1696,7 @@ export function ScheduleCalendarWorkspace({
           />
         </div>
 
-        {/* Mini Month / Year Calendar (supports smooth horizontal swipe + drill-down 年/月/日) */}
+        {/* Mini Month / Year Calendar (supports smooth horizontal swipe + drill-down year/month/day) */}
         <div
           ref={miniSlide.containerRef}
           className="space-y-2 overflow-hidden overscroll-x-contain touch-pan-y select-none"

@@ -207,7 +207,7 @@ func (f *sideHTTPFixture) checkpoint(t *testing.T, p sidequestion.Parent) sidequ
 
 func TestSideTaskContextFallbackForPausedTask(t *testing.T) {
 	f := newSideHTTPFixture(t)
-	task, err := f.m.CreateTask("审查暂停任务的上下文", "确认边界访问控制", nil, 0, 0)
+	task, err := f.m.CreateTask("Review the context of a suspended task", "Confirm border access control", nil, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -216,14 +216,14 @@ func TestSideTaskContextFallbackForPausedTask(t *testing.T) {
 	if err := f.m.pg.SetPaused(id, true); err != nil {
 		t.Fatal(err)
 	}
-	iid, err := task.Store.AddNode(db.KindIntent, map[string]any{"summary": "检查越权读取"}, 1, "paused", "planner", nil)
+	iid, err := task.Store.AddNode(db.KindIntent, map[string]any{"summary": "Check for unauthorized reads"}, 1, "paused", "planner", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := task.Store.AppendActivity(db.Activity{NodeID: &iid, Worker: "worker", Kind: "result", Summary: "发现对象读取缺少租户校验"}); err != nil {
+	if _, err := task.Store.AppendActivity(db.Activity{NodeID: &iid, Worker: "worker", Kind: "result", Summary: "Found object read missing tenant verification"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.m.pg.AddFinding(id, iid, "IDOR", "跨租户读取", db.SeverityHigh, "读取接口返回其他租户对象", "响应中出现其他租户 tenant_id", "worker", nil); err != nil {
+	if _, err := f.m.pg.AddFinding(id, iid, "IDOR", "Read across tenants", db.SeverityHigh, "The read interface returns other tenant objects", "Additional tenant tenant_id appears in response", "worker", nil); err != nil {
 		t.Fatal(err)
 	}
 	path := "/api/tasks/" + task.ID + "/chat/side-questions"
@@ -239,11 +239,11 @@ func TestSideTaskContextFallbackForPausedTask(t *testing.T) {
 	if history.Snapshot == nil || !history.Snapshot.Available {
 		t.Fatalf("task context snapshot unavailable: %s", w.Body.String())
 	}
-	e := decodeSide(t, f.call(t, "POST", path, map[string]string{"question": "暂停前发现了什么？", "client_request_id": "paused-context"}, 202))
+	e := decodeSide(t, f.call(t, "POST", path, map[string]string{"question": "What was discovered before the pause?", "client_request_id": "paused-context"}, 202))
 	select {
 	case req := <-f.provider.started:
 		text := req.Messages[0].Text()
-		for _, want := range []string{"审查暂停任务的上下文", "发现对象读取缺少租户校验", "读取接口返回其他租户对象"} {
+		for _, want := range []string{"Review the context of a suspended task", "Found object read missing tenant verification", "The read interface returns other tenant objects"} {
 			if !strings.Contains(text, want) {
 				t.Fatalf("synthetic task context missing %q: %s", want, text)
 			}
@@ -276,8 +276,8 @@ func TestSideTaskContextFallbackRequiresUsableContext(t *testing.T) {
 	if history.Snapshot != nil {
 		t.Fatalf("empty task unexpectedly received a context snapshot: %s", w.Body.String())
 	}
-	w = f.call(t, "POST", path, map[string]string{"question": "没有上下文怎么办？", "client_request_id": "empty-context"}, 409)
-	if !strings.Contains(w.Body.String(), "任务上下文") {
+	w = f.call(t, "POST", path, map[string]string{"question": "What to do without context?", "client_request_id": "empty-context"}, 409)
+	if !strings.Contains(w.Body.String(), "task context") {
 		t.Fatalf("unhelpful empty-context error: %s", w.Body.String())
 	}
 }
@@ -307,7 +307,7 @@ func TestSideTaskSyntheticSnapshotRebuildsCurrentEvidence(t *testing.T) {
 	if _, err := f.m.pg.AddFinding(id, iid, "OPEN_REDIRECT", "redirect validation", db.SeverityMedium, "redirect accepts an external target", "worker evidence marker", "worker", nil); err != nil {
 		t.Fatal(err)
 	}
-	e := decodeSide(t, f.call(t, "POST", path, map[string]string{"question": "最新发现是什么？", "client_request_id": "rebuild-current"}, 202))
+	e := decodeSide(t, f.call(t, "POST", path, map[string]string{"question": "What's the latest discovery?", "client_request_id": "rebuild-current"}, 202))
 	select {
 	case req := <-f.provider.started:
 		text := req.Messages[0].Text()
@@ -359,7 +359,7 @@ func TestSideTaskSyntheticSnapshotUsesCurrentTaskModel(t *testing.T) {
 	if err := f.m.pg.ReplaceTaskLLMProfiles(id, []int64{bID}, bID); err != nil {
 		t.Fatal(err)
 	}
-	e := decodeSide(t, f.call(t, "POST", path, map[string]string{"question": "模型切换后还能问吗？", "client_request_id": "model-switch"}, 202))
+	e := decodeSide(t, f.call(t, "POST", path, map[string]string{"question": "Can I still ask after the model is switched?", "client_request_id": "model-switch"}, 202))
 	if e.Model.ProfileID != bID {
 		t.Fatalf("side request retained stale model: %+v", e.Model)
 	}
@@ -433,8 +433,8 @@ func TestSideTaskContextModelUnavailableIsDistinct(t *testing.T) {
 	if w := f.call(t, "GET", path, nil, 200); !strings.Contains(w.Body.String(), "snapshot_error") {
 		t.Fatalf("GET did not expose model configuration reason: %s", w.Body.String())
 	}
-	w := f.call(t, "POST", path, map[string]string{"question": "配置是否可用？", "client_request_id": "model-error"}, 409)
-	if strings.Contains(w.Body.String(), "任务上下文") || !strings.Contains(w.Body.String(), "模型配置不可用") {
+	w := f.call(t, "POST", path, map[string]string{"question": "Is the configuration available?", "client_request_id": "model-error"}, 409)
+	if strings.Contains(w.Body.String(), "task context") || !strings.Contains(w.Body.String(), "Model configuration is not available") {
 		t.Fatalf("wrong model error: %s", w.Body.String())
 	}
 }
@@ -442,8 +442,8 @@ func TestSideTaskContextModelUnavailableIsDistinct(t *testing.T) {
 func TestSideConversationMissingSnapshotKeepsAgentCopy(t *testing.T) {
 	f := newSideHTTPFixture(t)
 	_, path := f.conversation(t)
-	w := f.call(t, "POST", path, map[string]string{"question": "没有快照", "client_request_id": "missing"}, 409)
-	if strings.Contains(w.Body.String(), "补充任务描述") || strings.Contains(w.Body.String(), "Planner/Worker") {
+	w := f.call(t, "POST", path, map[string]string{"question": "no snapshot", "client_request_id": "missing"}, 409)
+	if strings.Contains(w.Body.String(), "Supplementary task description") || strings.Contains(w.Body.String(), "Planner/Worker") {
 		t.Fatalf("conversation received task fallback copy: %s", w.Body.String())
 	}
 }

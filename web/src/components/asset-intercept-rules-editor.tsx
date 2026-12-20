@@ -10,24 +10,24 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { useLiveTranslation } from "@/i18n/use-live-translation";
 import type { AssetInterceptKind, AssetInterceptRuleInput } from "@/lib/types";
 
-// 用 NativeSelect（原生 <select>）而非 shadcn Select：这个编辑器会用在 Sheet 抽屉内，
-// shadcn Select 的下拉 portal 到 body、点击外部会触发抽屉的「点击外部关闭」误关；原生下拉无此问题。
+// Use NativeSelect (native <select>) instead of shadcn Select: this editor will be used in the Sheet drawer,
+// shadcn Select's drop-down portal to the body and clicking outside will trigger the drawer's "click outside to close" to close accidentally; the native drop-down does not have this problem.
 export const ASSET_INTERCEPT_KIND_OPTIONS: {
   value: AssetInterceptKind;
   label: string;
   placeholder: string;
 }[] = [
-  { value: "exact_domain", label: "域名(全等)", placeholder: "example.gov.cn" },
-  { value: "exact_ip", label: "IP(全等)", placeholder: "203.0.113.10" },
-  { value: "exact_url", label: "URL(全等)", placeholder: "https://example.com/login" },
-  { value: "fuzzy_domain", label: "域名(模糊)", placeholder: ".gov.cn" },
-  { value: "fuzzy_ip", label: "IP(模糊)", placeholder: "203.0.113." },
-  { value: "fuzzy_url", label: "URL(模糊)", placeholder: "/admin" },
-  { value: "cidr", label: "CIDR 网段", placeholder: "192.168.0.0/16" },
+  { value: "exact_domain", label: "Domain name (congruent)", placeholder: "example.gov.cn" },
+  { value: "exact_ip", label: "IP (congruent)", placeholder: "203.0.113.10" },
+  { value: "exact_url", label: "URL (congruent)", placeholder: "https://example.com/login" },
+  { value: "fuzzy_domain", label: "Domain name (fuzzy)", placeholder: ".gov.cn" },
+  { value: "fuzzy_ip", label: "IP (fuzzy)", placeholder: "203.0.113." },
+  { value: "fuzzy_url", label: "URL (obscure)", placeholder: "/admin" },
+  { value: "cidr", label: "CIDR network segment", placeholder: "192.168.0.0/16" },
 ];
 
-// AssetInterceptRulesEditor 是「拦截/允许规则」的受控多行编辑区（拦截block/允许allow +
-// 类型 + 匹配内容 + 备注），不自带持久化——由父组件决定何时提交。
+// AssetInterceptRulesEditor is a controlled multi-line editing area for "block/allow rules" (block/allow +
+// Type + matching content + remarks), does not come with persistence - the parent component decides when to submit.
 export function AssetInterceptRulesEditor({
   value,
   onChange,
@@ -50,7 +50,7 @@ export function AssetInterceptRulesEditor({
       {value.map((r, i) => {
         const ph = ASSET_INTERCEPT_KIND_OPTIONS.find((o) => o.value === r.kind)?.placeholder ?? "";
         return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: 行无稳定 id，按索引受控即可
+          // biome-ignore lint/suspicious/noArrayIndexKey: The row has no stable id and can be controlled by index
           <div key={i} className="flex items-center gap-2">
             <NativeSelect
               size="sm"

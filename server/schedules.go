@@ -202,12 +202,12 @@ func (s *Server) listSchedules(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getSchedule(w http.ResponseWriter, r *http.Request) {
 	id, err := parseScheduleID(r)
 	if err != nil {
-		writeErr(w, 400, "计划编号无效")
+		writeErr(w, 400, "Invalid plan number")
 		return
 	}
 	item, err := s.m.pg.GetTaskSchedule(id)
 	if err != nil {
-		writeErr(w, 404, "计划不存在")
+		writeErr(w, 404, "Plan does not exist")
 		return
 	}
 	history, err := s.m.pg.ListScheduleHistory(id)
@@ -258,12 +258,12 @@ func (s *Server) createSchedule(w http.ResponseWriter, r *http.Request) {
 func (s *Server) updateSchedule(w http.ResponseWriter, r *http.Request) {
 	id, err := parseScheduleID(r)
 	if err != nil {
-		writeErr(w, 400, "计划编号无效")
+		writeErr(w, 400, "Invalid plan number")
 		return
 	}
 	old, err := s.m.pg.GetTaskSchedule(id)
 	if err != nil {
-		writeErr(w, 404, "计划不存在")
+		writeErr(w, 404, "Plan does not exist")
 		return
 	}
 	req, err := decodeSchedule(r)
@@ -288,7 +288,7 @@ func (s *Server) updateSchedule(w http.ResponseWriter, r *http.Request) {
 func (s *Server) deleteSchedule(w http.ResponseWriter, r *http.Request) {
 	id, err := parseScheduleID(r)
 	if err != nil {
-		writeErr(w, 400, "计划编号无效")
+		writeErr(w, 400, "Invalid plan number")
 		return
 	}
 	if err := s.m.pg.DeleteTaskSchedule(id); err != nil {
@@ -301,7 +301,7 @@ func (s *Server) deleteSchedule(w http.ResponseWriter, r *http.Request) {
 func (s *Server) setScheduleEnabled(w http.ResponseWriter, r *http.Request, enabled bool) {
 	id, err := parseScheduleID(r)
 	if err != nil {
-		writeErr(w, 400, "计划编号无效")
+		writeErr(w, 400, "Invalid plan number")
 		return
 	}
 	if err := s.m.pg.SetTaskScheduleEnabled(id, enabled); err != nil {
@@ -328,19 +328,19 @@ func (s *Server) resumeSchedule(w http.ResponseWriter, r *http.Request) {
 func (s *Server) runScheduleNow(w http.ResponseWriter, r *http.Request) {
 	id, err := parseScheduleID(r)
 	if err != nil {
-		writeErr(w, 400, "计划编号无效")
+		writeErr(w, 400, "Invalid plan number")
 		return
 	}
 	item, err := s.m.pg.GetTaskSchedule(id)
 	if err != nil {
-		writeErr(w, 404, "计划不存在")
+		writeErr(w, 404, "Plan does not exist")
 		return
 	}
 	if err := s.m.pg.MarkTaskScheduleManual(id); err != nil {
-		writeErr(w, 500, "无法启动计划任务")
+		writeErr(w, 500, "Unable to start scheduled task")
 		return
 	}
-	_ = s.m.pg.RecordScheduleHistory(id, 0, "running", true, "手动立即运行")
+	_ = s.m.pg.RecordScheduleHistory(id, 0, "running", true, "Manually run immediately")
 	started, errors := s.runScheduleTasksNow(item)
 	writeJSON(w, 200, map[string]any{"ok": true, "started": started, "errors": errors})
 }
@@ -360,12 +360,12 @@ func (s *Server) startScheduleTasks(item *db.TaskSchedule, forceManualPause bool
 	for _, taskID := range item.TaskIDs {
 		t, ok := s.m.Task(strconv.FormatInt(taskID, 10))
 		if !ok {
-			errors = append(errors, fmt.Sprintf("任务 #%d 未找到", taskID))
+			errors = append(errors, fmt.Sprintf("Task #%d not found", taskID))
 			continue
 		}
 		state := t.lifecycleSnapshot()
 		if db.IsTerminal(state.Status) {
-			errors = append(errors, fmt.Sprintf("任务 #%d 已结束，无法立即运行", taskID))
+			errors = append(errors, fmt.Sprintf("Task #%d has ended and cannot be run immediately", taskID))
 			continue
 		}
 		if !state.Paused {
@@ -374,26 +374,26 @@ func (s *Server) startScheduleTasks(item *db.TaskSchedule, forceManualPause bool
 		}
 		managed, err := s.m.pg.TaskPausedBySchedule(taskID)
 		if err != nil {
-			errors = append(errors, fmt.Sprintf("任务 #%d 状态读取失败", taskID))
-			_ = s.m.pg.RecordScheduleHistory(item.ID, taskID, "resume", false, "状态读取失败")
+			errors = append(errors, fmt.Sprintf("Task #%d status read failed", taskID))
+			_ = s.m.pg.RecordScheduleHistory(item.ID, taskID, "resume", false, "Status read failed")
 			continue
 		}
 		if !managed && !forceManualPause {
-			errors = append(errors, fmt.Sprintf("任务 #%d 由人工暂停，计划不能强制恢复", taskID))
-			_ = s.m.pg.RecordScheduleHistory(item.ID, taskID, "resume", false, "人工暂停优先")
+			errors = append(errors, fmt.Sprintf("Task #%d was manually suspended and the plan cannot be forcibly resumed.", taskID))
+			_ = s.m.pg.RecordScheduleHistory(item.ID, taskID, "resume", false, "Manual pause takes priority")
 			continue
 		}
 		_, err = s.applyTaskControlWithCause(t, "resume", agent.AbortPausedByOrchestrator)
 		if err != nil {
-			errors = append(errors, fmt.Sprintf("任务 #%d：%s", taskID, err.Error()))
+			errors = append(errors, fmt.Sprintf("Task #%d: %s", taskID, err.Error()))
 			_ = s.m.pg.RecordScheduleHistory(item.ID, taskID, "resume", false, err.Error())
 			continue
 		}
 		started++
 		_ = s.m.pg.SetSchedulePaused(item.ID, taskID, false)
-		message := "立即运行"
+		message := "Run now"
 		if !managed && forceManualPause {
-			message = "立即运行（显式恢复人工暂停）"
+			message = "Run immediately (explicitly resume manual pause)"
 		}
 		_ = s.m.pg.RecordScheduleHistory(item.ID, taskID, "resume", true, message)
 	}

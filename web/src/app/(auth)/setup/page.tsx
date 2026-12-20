@@ -21,8 +21,8 @@ export default function SetupPage() {
   const [error, setError] = useState<unknown>("");
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
-  // 查不到初始化状态时不能默认当成"未初始化"——那样会把初始化表单摆给一个
-  // 其实已经设过密码的实例，用户照着填就会覆盖掉原密码。此时关闭入口。
+  // When the initialization status cannot be found, it cannot be regarded as "uninitialized" by default - that will leave the initialization form to an
+  // In fact, if a password has already been set, the original password will be overwritten if the user fills it in. The entrance is closed at this time.
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {

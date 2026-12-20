@@ -9,7 +9,7 @@ import (
 
 func TestProductErrorPreservesLegacyMessage(t *testing.T) {
 	w := httptest.NewRecorder()
-	writeProductError(w, 400, "password_too_short", "密码长度至少 8 位", map[string]any{"min": 8})
+	writeProductError(w, 400, "password_too_short", "Password must be at least 8 characters long", map[string]any{"min": 8})
 	var payload struct {
 		Error  string         `json:"error"`
 		Code   string         `json:"code"`
@@ -18,7 +18,7 @@ func TestProductErrorPreservesLegacyMessage(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if w.Code != 400 || payload.Error != "密码长度至少 8 位" || payload.Code != "password_too_short" || payload.Params["min"] != 8 {
+	if w.Code != 400 || payload.Error != "Password must be at least 8 characters long" || payload.Code != "password_too_short" || payload.Params["min"] != 8 {
 		t.Fatalf("unexpected localized error: %d %+v", w.Code, payload)
 	}
 }
@@ -28,8 +28,8 @@ func TestPasswordValidationCodes(t *testing.T) {
 		password, code, param string
 		value                 int
 	}{
-		{"短密码", "password_too_short", "min", 8},
-		{"这是一个超过七十二字节上限的密码这是一个超过七十二字节上限的密码", "password_too_long", "max", 72},
+		{"short password", "password_too_short", "min", 8},
+		{"This is a password that exceeds the maximum limit of 72 bytes. This is a password that exceeds the maximum limit of 72 bytes.", "password_too_long", "max", 72},
 	} {
 		if validatePassword(item.password) == "" {
 			t.Fatalf("expected invalid password for %s", item.code)

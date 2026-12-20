@@ -229,7 +229,7 @@ func (s *Server) createEgressBlacklistRule(w http.ResponseWriter, r *http.Reques
 	rules := s.loadCustomEgressBlacklist()
 	for _, existing := range rules {
 		if existing.Kind == rule.Kind && existing.Pattern == rule.Pattern && existing.Port == rule.Port {
-			writeErr(w, 409, "相同规则已存在")
+			writeErr(w, 409, "The same rule already exists")
 			return
 		}
 	}
@@ -269,7 +269,7 @@ func (s *Server) updateEgressBlacklistRule(w http.ResponseWriter, r *http.Reques
 		}
 	}
 	if idx < 0 {
-		writeErr(w, 404, "规则不存在")
+		writeErr(w, 404, "rules do not exist")
 		return
 	}
 	updated := rules[idx]
@@ -321,7 +321,7 @@ func (s *Server) deleteEgressBlacklistRule(w http.ResponseWriter, r *http.Reques
 		next = append(next, rule)
 	}
 	if !found {
-		writeErr(w, 404, "规则不存在")
+		writeErr(w, 404, "rules do not exist")
 		return
 	}
 	if err := s.saveCustomEgressBlacklist(next); err != nil {

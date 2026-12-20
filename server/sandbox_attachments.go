@@ -13,9 +13,9 @@ import (
 )
 
 var (
-	reDraftUploadPath   = regexp.MustCompile(`(?:[^\s"'\x60<>()]*?/)?drafts/([A-Za-z0-9_-]+)/uploads/([^\s"'\x60<>()（），,;；]+)`)
-	reSessionUploadPath = regexp.MustCompile(`(?:[^\s"'\x60<>()]*?/)?sessions/([A-Za-z0-9_-]+)/([^\s"'\x60<>()（），,;；]+)`)
-	reContainerFilePath = regexp.MustCompile(`/workspace/([^\s"'\x60<>()（），,;；]+)`)
+	reDraftUploadPath   = regexp.MustCompile(`(?:[^\s"'\x60<>()]*?/)?drafts/([A-Za-z0-9_-]+)/uploads/([^\s"'\x60<>()(), ,;; ]+)`)
+	reSessionUploadPath = regexp.MustCompile(`(?:[^\s"'\x60<>()]*?/)?sessions/([A-Za-z0-9_-]+)/([^\s"'\x60<>()(), ,;; ]+)`)
+	reContainerFilePath = regexp.MustCompile(`/workspace/([^\s"'\x60<>()(), ,;; ]+)`)
 )
 
 // transferDraftUploadsToTask copies any pre-task staged uploads referenced in
@@ -141,7 +141,7 @@ func transferSessionAttachmentsToTask(dataDir, sessionID, taskID string, explici
 		if len(missing) > 0 {
 			var b strings.Builder
 			b.WriteString(newDesc)
-			b.WriteString("\n\n【随任务附带的文件】(位于任务工作目录，可用 Read/Bash 直接打开)：")
+			b.WriteString("\n\n [File attached to the task] (located in the task working directory and can be opened directly with Read/Bash):")
 			for _, p := range missing {
 				fmt.Fprintf(&b, "\n- %s", p)
 			}
@@ -156,10 +156,10 @@ func transferSessionAttachmentsToTask(dataDir, sessionID, taskID string, explici
 // into the chat sandbox container.
 func (s *Server) toolReadTaskFile() actool.CoreTool {
 	return roTool("read_task_file",
-		"只读查看指定任务工作目录中的某个文本文件（最多返回 64KB）。用于编排 agent 在容器隔离模式下安全查看子任务产物。",
+		"Read-only view of a text file in the specified task's working directory (returns up to 64KB). Used to orchestrate agents to safely view subtask products in container isolation mode.",
 		objSchema(map[string]any{
-			"task_id": strParam("目标任务 id"),
-			"path":    strParam("任务工作目录内的相对路径或 /workspace/... 路径，如 i12/result.txt 或 uploads/targets.txt"),
+			"task_id": strParam("Target task id"),
+			"path":    strParam("Relative path within the task working directory or /workspace/... path, such as i12/result.txt or uploads/targets.txt"),
 		}, "task_id", "path"),
 		func(_ context.Context, in json.RawMessage) (actool.Result, error) {
 			var a struct {
@@ -169,19 +169,19 @@ func (s *Server) toolReadTaskFile() actool.CoreTool {
 			_ = json.Unmarshal(in, &a)
 			t, ok := s.lookupTask(a.TaskID)
 			if !ok {
-				return actool.Errorf("任务不存在: " + a.TaskID), nil
+				return actool.Errorf("Task does not exist: " + a.TaskID), nil
 			}
 			taskRoot := filepath.Join(s.m.dir, "tasks", t.ID)
 			resolved, allowed := sandbox.ResolveConfined(taskRoot, "", a.Path)
 			if !allowed {
-				return actool.Errorf("非法路径：不允许越出任务工作目录"), nil
+				return actool.Errorf("Illegal path: not allowed to go beyond the task working directory"), nil
 			}
 			const maxRead = 64 << 10
 			// os.Root-confined open: a symlink swapped in by the task's sandbox
 			// after ResolveConfined cannot redirect this read out of taskRoot.
 			f, err := sandbox.OpenRegularInRoot(taskRoot, resolved)
 			if err != nil {
-				return actool.Errorf("文件不存在、不是普通文件或无法读取: " + err.Error()), nil
+				return actool.Errorf("File does not exist, is not a normal file, or cannot be read: " + err.Error()), nil
 			}
 			defer f.Close()
 			buf := make([]byte, maxRead+1)
@@ -192,7 +192,7 @@ func (s *Server) toolReadTaskFile() actool.CoreTool {
 			}
 			out := string(buf[:n])
 			if truncated {
-				out += "\n\n[内容已截断，仅展示前 64KB]"
+				out += "\n\n[Content has been truncated, only the first 64KB is shown]"
 			}
 			return actool.Text(out), nil
 		})

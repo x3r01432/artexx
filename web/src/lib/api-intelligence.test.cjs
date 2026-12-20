@@ -67,7 +67,7 @@ test("valid intelligence pages retain original content", async () => {
   const payload = {
     ...emptyPage,
     total: 1,
-    items: [{ title: "原始情报内容" }],
+    items: [{ title: "original intelligence content" }],
     counts: { ...emptyPage.counts, lead: 1 },
   };
   const page = await client(false, payload).intelligence("tasks", "1", new URLSearchParams());
@@ -100,7 +100,7 @@ test("real preview transport returns the complete empty task and asset intellige
         settings.credential_agent_enabled && settings.credential_traffic_binding,
       );
     }
-    await assert.rejects(api.intelligenceDetail(scope, id, 999), /情报不存在/);
+    await assert.rejects(api.intelligenceDetail(scope, id, 999), /Intelligence does not exist/);
   }
-  await assert.rejects(api.intelligence("tasks", "missing-task", new URLSearchParams()), /任务或资产不存在/);
+  await assert.rejects(api.intelligence("tasks", "missing-task", new URLSearchParams()), /Task or asset does not exist/);
 });

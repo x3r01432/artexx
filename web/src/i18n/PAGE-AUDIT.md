@@ -1,43 +1,43 @@
-# 界面国际化逐页检查
+# Interface internationalization check page by page
 
-更新：2026-11-10。范围：固定界面文字、标签、辅助说明、校验和日期显示。AI 提示词/输出、报告正文、用户数据、命令与请求响应保留原文。
+Updated: 2026-11-10. Scope: Fixed interface text, labels, auxiliary instructions, checksum and date display. AI prompt words/output, report text, user data, commands and request responses retain the original text.
 
-**浏览器实际点击：全部待验收。** 当前工具禁止本地浏览器使用；指定内置浏览器同样返回禁用。以下“通过”仅指真实 React 组件在 Node 中的自动渲染，不代表浏览器布局、点击或数据加载后已验证。
+**Actual clicks from the browser: all pending acceptance. ** The current tool prohibits the use of local browsers; specifying the built-in browser will also return disable. "Passed" below only refers to the automatic rendering of real React components in Node, and does not mean that browser layout, clicks, or data have been verified after loading.
 
-| 页面 | 固定 UI 代码迁移 | 英文初始渲染及中英切换 | 实际点击 |
+| Page | Fixed UI code migration | English initial rendering and Chinese-English switching | Actual clicks |
 | --- | --- | --- | --- |
-| 仪表盘 `/dashboard` | 已接入 | 通过 | 待验收 |
-| 对话 `/chat` | 已接入 | 通过 | 待验收 |
-| 任务 `/function/tasks` | 已接入 | 通过 | 待验收 |
-| 任务详情 `/function/tasks/detail` | 已接入 | 初始加载态通过；11 个子标签独立渲染通过；含情报空列表和带数据列表 | 待验收 |
-| 计划任务 `/function/schedules` | 已接入 | 通过 | 待验收 |
-| 发现 `/function/findings` | 已接入 | 通过；含带数据的表格单独检查 | 待验收 |
-| 发现详情 `/function/findings/detail` | 已接入 | 初始加载态通过 | 待验收 |
-| 归并详情 `/function/findings/case` | 已接入 | 初始加载态通过 | 待验收 |
-| 流量 `/function/traffic` | 已接入 | 通过 | 待验收 |
-| 请求重发 `/function/repeater` | 已接入 | 初始加载态、保存草稿及导航单独渲染通过 | 待验收 |
-| 工具执行 `/function/commands` | 已接入 | 通过 | 待验收 |
-| LLM 录制 `/function/llm-records` | 已接入 | 通过 | 待验收 |
-| 资产 `/function/assets` | 已接入 | 通过 | 待验收 |
-| 资产同步 `/function/sync` | 已接入 | 通过 | 待验收 |
-| 工作空间 `/function/workspace` | 已接入 | 通过 | 待验收 |
-| LLM `/system/llm` | 已接入 | 通过 | 待验收 |
-| Agent `/system/agents` | 已接入 | 通过 | 待验收 |
-| Agent 详情 `/system/agents/detail` | 已接入 | 通过 | 待验收 |
-| MCP `/system/mcp` | 已接入 | 通过 | 待验收 |
-| Skill `/system/skills` | 已接入 | 通过 | 待验收 |
-| 工具 `/system/tools` | 已接入 | 通过 | 待验收 |
-| 命令拦截 `/system/intercept` | 已接入 | 通过 | 待验收 |
-| 审批记录 `/system/intercept/approvals` | 已接入 | 通过；含旁路快捷问题中英文及原始问题提交检查 | 待验收 |
-| 资产拦截 `/system/intercept/assets` | 已接入 | 通过 | 待验收 |
-| 日志 `/system/logs` | 已接入 | 通过 | 待验收 |
-| 通知 `/system/notify` | 已接入 | 通过 | 待验收 |
-| 设置 `/system/settings` | 已接入 | 通过 | 待验收 |
+| Dashboard `/dashboard` | Connected | Passed | Pending acceptance |
+| Dialogue `/chat` | Accessed | Passed | Pending acceptance |
+| Task `/function/tasks` | Accessed | Passed | Pending acceptance |
+| Task details `/function/tasks/detail` | Accessed | Passed initial loading state; passed independent rendering of 11 sub-tags; contains information empty list and list with data | Pending acceptance |
+| Planned task `/function/schedules` | Accessed | Passed | Pending acceptance |
+| Found `/function/findings` | Accessed | Passed; tables with data are checked separately | Pending acceptance |
+| Discovery details `/function/findings/detail` | Connected | Initial loading state passed | Pending acceptance |
+| Merger details `/function/findings/case` | Connected | Initial loading state passed | Pending acceptance |
+| Traffic `/function/traffic` | Connected | Passed | Pending acceptance |
+| Request to resend `/function/repeater` | Connected | Initial loading state, saved draft and navigation are rendered separately | Pending acceptance |
+| Tool execution `/function/commands` | Connected | Passed | Pending acceptance |
+| LLM recording `/function/llm-records` | Accessed | Passed | Pending acceptance |
+| Asset `/function/assets` | Connected | Passed | Pending acceptance |
+| Asset synchronization `/function/sync` | Connected | Passed | Pending acceptance |
+| Workspace `/function/workspace` | Accessed | Passed | Pending acceptance |
+| LLM `/system/llm` | Accessed | Passed | Pending acceptance |
+| Agent `/system/agents` | Connected | Passed | Pending acceptance |
+| Agent details `/system/agents/detail` | Connected | Passed | Pending acceptance |
+| MCP `/system/mcp` | Connected | Passed | Pending acceptance |
+| Skill `/system/skills` | Accessed | Passed | Pending acceptance |
+| Tool `/system/tools` | Connected | Passed | Pending acceptance |
+| Command interception `/system/intercept` | Accessed | Passed | Pending acceptance |
+| Approval record `/system/intercept/approvals` | Accessed | Passed; including bypass shortcut questions in Chinese and English and original questions submitted for inspection | To be accepted |
+| Asset interception `/system/intercept/assets` | Accessed | Passed | Pending acceptance |
+| Log `/system/logs` | Accessed | Passed | Pending acceptance |
+| Notification `/system/notify` | Accessed | Passed | Pending acceptance |
+| Setting `/system/settings` | Connected | Passed | Pending acceptance |
 
-任务详情子标签：会话、总览、探索图、播报、发现、复测、测试资产、资产覆盖图、拦截审批、报告、情报。情报复用共享 IntelligencePanel；已补充演示接口真实响应、注入加载后状态的列表渲染及异常响应提示检查。这些检查不代表浏览器实际点击。
+Task details sub-tabs: session, overview, exploration map, broadcast, discovery, retest, test assets, asset coverage map, interception approval, report, intelligence. Intelligence functions share IntelligencePanel; the real response of the demonstration interface, the list rendering of the injected loading state and the abnormal response prompt check have been supplemented. These checks do not represent actual browser clicks.
 
-资产覆盖图另有生命周期回归检查：使用真实组件的 effect/回调和模拟 G6 事件，覆盖视口初始化事件早于首次渲染、动态加载时离开、首次渲染前离开，以及居中/复位过程中离开。只在当前实例完成首次渲染后读取视口；退出时先解绑事件并清空引用。这些检查不包含真实画布的视觉或交互验收。
+Asset overlays also have lifecycle regression checks: using real component effects/callbacks and simulating G6 events, covering viewport initialization events before the first render, leaving during dynamic loading, leaving before the first rendering, and leaving during the centering/resetting process. Only read the viewport after the current instance completes its first rendering; unbind the event and clear the reference when exiting. These inspections do not include visual or interactive acceptance of the actual canvas.
 
-自动渲染检查发现并修复的遗漏：发现主页面、任务内发现、任务内复测的严重度选项仍从中文常量显示；日期辅助函数固定中文；探索图边文字在切换后缓存；Repeater 默认分组保留中文；内置 Agent 默认名称中文。原始数据不因此改写。
+Omissions discovered and fixed by automatic rendering inspection: the severity options of the discovery main page, discovery within tasks, and retest within tasks are still displayed from Chinese constants; the date auxiliary function is fixed in Chinese; the exploration graph edge text is cached after switching; the default grouping of Repeater is retained in Chinese; the default name of the built-in Agent is Chinese. The original data is not rewritten as a result.
 
-剩余验收：逐个导航、筛选、打开详情、展开行、各新增/编辑/导出/删除确认弹窗，刷新后的语言记忆、窄屏及长英文；需要浏览器操作可用。后端业务错误/系统事件、CSV/Markdown 导出固定列名和默认推送正文另需补齐。日志正文保持原始记录，当前只翻译日志界面控件。
+Remaining acceptance: one-by-one navigation, filtering, opening details, expanding rows, each new/edit/export/delete confirmation pop-up window, refreshed language memory, narrow screen and long English; browser operation is required to be available. Back-end business errors/system events, CSV/Markdown export fixed column names and default push text need to be completed. The log text remains the original record, and currently only the log interface controls are translated.

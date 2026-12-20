@@ -86,7 +86,7 @@ class UserAgentTests(unittest.TestCase):
         for name in ("harvest_static", "spider_mpa"):
             module = load_script(name)
             for value, expected in (("", "random"), (" Captured-UA/1.0 ", "Captured-UA/1.0"),
-                                    ("ok\r\nX-Injected: yes", "random"), ("客户端", "random")):
+                                    ("ok\r\nX-Injected: yes", "random"), ("client", "random")):
                 with self.subTest(script=name, value=value), capture_server() as (base, seen):
                     with patch.dict(os.environ, {**DIRECT_ENV, "ARTEX_HTTP_USER_AGENT": value}):
                         if name == "harvest_static":

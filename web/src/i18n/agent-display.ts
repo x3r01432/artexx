@@ -4,14 +4,14 @@ import type { UITranslate } from "./use-ui-translation";
 // These are shipped names, not arbitrary Agent names or prompt content. Match
 // both the reserved key and the original value so user edits remain untouched.
 const shippedNames: Record<string, string[]> = {
-  goals: ["目标拆解", "目标拆解器"],
-  planner: ["规划", "规划者"],
-  mainagent: ["主", "主 Agent"],
-  worker: ["执行", "Work Agent"],
+  goals: ["Target breakdown", "target disassembler"],
+  planner: ["planning", "planner"],
+  mainagent: ["Lord", "Main Agent"],
+  worker: ["execute", "Work Agent"],
   auto: ["Auto"],
-  asset_mapper: ["资产梳理"],
-  pentest: ["渗透测试"],
-  retester: ["漏洞复测"],
+  asset_mapper: ["Asset sorting"],
+  pentest: ["Penetration testing"],
+  retester: ["Vulnerability retest"],
 };
 
 export function agentDisplayName(agent: { key: string; name: string }, ui: (key: string) => string): string {

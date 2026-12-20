@@ -191,7 +191,7 @@ function WorkspaceInner() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 头部：面包屑 + 操作 */}
+      {/* Header: Breadcrumbs + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-1 text-sm">
           <HardDriveIcon className="text-muted-foreground mr-1 size-4 shrink-0" />
@@ -305,7 +305,7 @@ function WorkspaceInner() {
         </CardContent>
       </Card>
 
-      {/* 文件查看 / 编辑 */}
+      {/* File viewing/editing */}
       <Sheet open={edit !== null} onOpenChange={(o) => !o && setEdit(null)}>
         <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
           {edit && (
@@ -359,7 +359,7 @@ function WorkspaceInner() {
         </SheetContent>
       </Sheet>
 
-      {/* 新建文件夹 */}
+      {/* Create new folder */}
       <Dialog open={mkdirOpen} onOpenChange={setMkdirOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>

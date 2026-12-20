@@ -433,7 +433,7 @@ func TestProxyTrafficFailureRespectsPerTaskRoutesCooldownAndChat(t *testing.T) {
 	var probes atomic.Int64
 	s.proxyProbe = func(context.Context, string, string, []string, time.Duration) egressProbeResult {
 		probes.Add(1)
-		return egressProbeResult{Error: "全部探测地址均失败"}
+		return egressProbeResult{Error: "All detection addresses failed"}
 	}
 
 	// 1. Target-side EOF error must not probe or pause any task.
@@ -526,7 +526,7 @@ func TestPauseAllProxyTasksSkipsDirectAndCustomProxyTasks(t *testing.T) {
 		},
 	}
 
-	s.pauseAllProxyTasks(errors.New("代理池暂无健康成员"))
+	s.pauseAllProxyTasks(errors.New("There are currently no healthy members in the agent pool."))
 
 	if st := inheritTask.lifecycleSnapshot(); !st.Paused || st.PauseReason != "paused_by_proxy" {
 		t.Fatalf("inherit task not paused: %+v", st)

@@ -37,11 +37,11 @@ test("API errors retain original text, stable codes and interpolation values", a
   const { http, ApiError } = client({
     ok: false,
     status: 400,
-    json: async () => ({ error: "密码长度至少 8 位", code: "password_too_short", params: { min: 8 } }),
+    json: async () => ({ error: "Password must be at least 8 characters long", code: "password_too_short", params: { min: 8 } }),
   });
   await assert.rejects(http("/auth/init"), (error) => {
     assert.ok(error instanceof Error && error instanceof ApiError);
-    assert.equal(error.message, "密码长度至少 8 位");
+    assert.equal(error.message, "Password must be at least 8 characters long");
     assert.equal(error.code, "password_too_short");
     assert.equal(error.params.min, 8);
     return true;
@@ -84,11 +84,11 @@ test("unauthorized responses retain the server's specific authentication code", 
   const { http } = client({
     ok: false,
     status: 401,
-    json: async () => ({ error: "当前密码错误", code: "current_password_incorrect" }),
+    json: async () => ({ error: "Current password is wrong", code: "current_password_incorrect" }),
   });
   await assert.rejects(http("/auth/change-password"), (error) => {
     assert.equal(error.code, "current_password_incorrect");
-    assert.equal(error.message, "当前密码错误");
+    assert.equal(error.message, "Current password is wrong");
     return true;
   });
 });

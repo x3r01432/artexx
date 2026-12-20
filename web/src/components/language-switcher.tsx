@@ -33,13 +33,11 @@ export function LanguageSwitcher() {
           aria-label={t("language.change")}
         >
           <Languages className="size-4" aria-hidden="true" />
-          <span className="hidden sm:inline">{locale === "en" ? "English" : "简体中文"}</span>
+          <span className="hidden sm:inline">{locale === "en" ? "English" : "Simplified Chinese"}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" aria-label={t("language.label")}>
-        <DropdownMenuItem onClick={() => selectLanguage("zh-CN")} aria-current={locale === "zh-CN"}>
-          简体中文
-        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => selectLanguage("zh-CN")} aria-current={locale === "zh-CN"}>Simplified Chinese        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => selectLanguage("en")} aria-current={locale === "en"}>
           English
         </DropdownMenuItem>

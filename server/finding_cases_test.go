@@ -159,7 +159,7 @@ func TestFindingCaseToolMigrationPreservesBindings(t *testing.T) {
 func TestFindingCaseAPIPaginationAndTools(t *testing.T) {
 	s, task, ids := testCaseServer(t)
 	ctx := context.Background()
-	a := findingCaseRequest{TaskID: json.RawMessage(fmt.Sprint(task)), Title: "订单越权", Reason: "same check"}
+	a := findingCaseRequest{TaskID: json.RawMessage(fmt.Sprint(task)), Title: "The order is ultra vires", Reason: "same check"}
 	for _, id := range ids {
 		a.IDs = append(a.IDs, json.RawMessage(fmt.Sprint(id)))
 	}
@@ -217,12 +217,12 @@ func TestFindingCaseAPIPaginationAndTools(t *testing.T) {
 func TestFindingCaseConsolidatedExportPreservesScope(t *testing.T) {
 	s, task, ids := testCaseServer(t)
 	ctx := context.Background()
-	cid, err := s.m.pg.MergeFindingCase(ctx, task, ids, "订单越权", "same", "reporter")
+	cid, err := s.m.pg.MergeFindingCase(ctx, task, ids, "The order is ultra vires", "same", "reporter")
 	if err != nil {
 		t.Fatal(err)
 	}
 	c, _ := s.m.pg.GetFindingCase(cid)
-	if err := s.m.pg.UpdateFindingCaseReport(ctx, cid, c.Version, "订单越权", "complete report", "high", "verified"); err != nil {
+	if err := s.m.pg.UpdateFindingCaseReport(ctx, cid, c.Version, "The order is ultra vires", "complete report", "high", "verified"); err != nil {
 		t.Fatal(err)
 	}
 	fs, err := s.m.pg.ListFindingsForExport(db.FindingFilter{}, ids[:1])
@@ -248,7 +248,7 @@ func TestFindingCaseConsolidatedExportPreservesScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, err = s.consolidateFindingCaseExport(expanded, plan, false)
-	if err != nil || !strings.Contains(out[0].Report, "已过期") || !strings.Contains(out[0].Evidence, "proof low") {
+	if err != nil || !strings.Contains(out[0].Report, "Expired") || !strings.Contains(out[0].Evidence, "proof low") {
 		t.Fatalf("pending export omitted evidence %+v %v", out, err)
 	}
 }
@@ -564,7 +564,7 @@ func TestReviewFindingCasesAutoModeRequiresNoManualSelection(t *testing.T) {
 	if rep, err := s.m.pg.GetAgentByKey("reporter"); err != nil {
 		t.Fatal(err)
 	} else if rep == nil {
-		if _, err := s.m.pg.CreateAgent("reporter", "报告撰写", "test"); err != nil {
+		if _, err := s.m.pg.CreateAgent("reporter", "report writing", "test"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -572,7 +572,7 @@ func TestReviewFindingCasesAutoModeRequiresNoManualSelection(t *testing.T) {
 		strconv.FormatInt(task, 10):          {ID: strconv.FormatInt(task, 10), Description: "case server", Goal: "goal"},
 		strconv.FormatInt(singleTask.ID, 10): {ID: strconv.FormatInt(singleTask.ID, 10), Description: "single", Goal: "goal"},
 	}
-	// Without an LLM ref, reviewFindingCases must return 409 even in auto mode (not 400 "请选择1至200条").
+	// Without an LLM ref, reviewFindingCases must return 409 even in auto mode (not 400 "Please select 1 to 200").
 	req := httptest.NewRequest("POST", "/api/exploration/finding-case-review", strings.NewReader(`{}`))
 	w := httptest.NewRecorder()
 	s.reviewFindingCases(w, req)

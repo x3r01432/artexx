@@ -121,7 +121,7 @@ func TestIsQuotaExhaustedError(t *testing.T) {
 		`billing_hard_limit_reached`,
 		`billing_not_active`,
 		`HTTP status 402 Payment Required`,
-		`账户余额不足，请充值`,
+		`The account balance is insufficient, please top up`,
 		`credit balance is too low`,
 		`openai: status 429: {"type":"error","error":{"type":"GoUsageLimitError","message":"OpenCode Go usage limit reached (5-hour, resets in 2h 9m)."}}`,
 		`openai: status 402: {"error":{"code":"usage_limit_reached"}}`,

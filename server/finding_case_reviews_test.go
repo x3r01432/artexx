@@ -14,22 +14,22 @@ func TestFindingCaseReviewTaskMessagePolicy(t *testing.T) {
 	message := fmt.Sprintf(findingCaseReviewTaskMessage, `[101,102,103]`)
 	for _, want := range []string{
 		"finding_ids=[101,102,103]",
-		"由 AI 直接判断是否属于同一实际根因",
-		"相同端点/路由、处理器或后端组件、参数或缺失检查",
-		"直接调用 merge_finding_records 完成归并",
-		"不再提交待人工确认的建议",
-		"保持 independent",
-		"尽力更新统一报告",
-		"统一报告暂缺或待更新不阻塞 complete_finding_case_review",
-		"不归并本次范围外记录",
-		"不探测目标",
-		"仅 merged 或 independent",
+		"AI directly determines whether they belong to the same actual root cause",
+		"Same endpoint/route, handler or backend component, parameter or missing check",
+		"Directly call merge_finding_records to complete the merge",
+		"No more suggestions awaiting manual confirmation",
+		"remain independent",
+		"Make every effort to update unified reporting",
+		"The unified report is temporarily missing or needs to be updated without blocking complete_finding_case_review",
+		"Records outside this scope will not be merged",
+		"Don't detect target",
+		"Only merged or independent",
 	} {
 		if !strings.Contains(message, want) {
 			t.Errorf("task message missing policy: %s", want)
 		}
 	}
-	for _, banned := range []string{"人工选择整理", "suggest_finding_merge", "不确定提交建议", "疑似成员"} {
+	for _, banned := range []string{"Manual selection and sorting", "suggest_finding_merge", "Not sure about submitting a suggestion", "suspected member"} {
 		if strings.Contains(message, banned) {
 			t.Fatalf("task message still references manual selection/suggestion: %s", banned)
 		}
@@ -51,36 +51,36 @@ func TestFindingCaseReviewTaskMessagePolicy(t *testing.T) {
 	}
 }
 
-const completeFindingReviewReport = `# 同一权限缺陷
-## 概述
-同一对象权限检查缺失。
-## 影响
-已验证读取其他账号的订单。
-## 前置条件
-已存在的低权会话和订单编号。
-## 复现步骤
-对照自己的订单，再查看其他账号订单，响应证明同一检查缺失。
-## 证据
-原报告的保存响应及命令输出，未重新探测。
+const completeFindingReviewReport = `# Same permission defect
+## Overview
+The same object permissions check is missing.
+## Impact
+Verified to read orders from other accounts.
+## Preconditions
+An existing low-privilege session and order number.
+## Reproduction steps
+Check your own order and then check the orders of other accounts. The response proves that the same check is missing.
+## Evidence
+The saved response and command output of the original report were not re-probed.
 ## PoC
-完整命令在原始证据中，此测试使用隔离材料。
-## 根因分析
-同一订单 handler 未验证订单所有者。
-## 修复建议
-统一验证请求者与订单所有者，并回归对象权限检查。
+Full order in original evidence, this test uses isolation material.
+## Root cause analysis
+The order owner is not verified by the same order handler.
+## Fix suggestions
+Unified verification of the requester and order owner, and return to object permission checking.
 `
 
 func TestUnifiedFindingReportRejectsIncompleteAndTruncated(t *testing.T) {
 	if err := validateUnifiedFindingReport(completeFindingReviewReport); err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range []string{strings.Split(completeFindingReviewReport, "## 根因分析")[0], completeFindingReviewReport + "\n```bash\nunclosed", strings.Replace(completeFindingReviewReport, "统一验证请求者与订单所有者，并回归对象权限检查。", "", 1)} {
+	for _, s := range []string{strings.Split(completeFindingReviewReport, "## Root cause analysis")[0], completeFindingReviewReport + "\n```bash\nunclosed", strings.Replace(completeFindingReviewReport, "Unified verification of the requester and order owner, and return to object permission checking.", "", 1)} {
 		if err := validateUnifiedFindingReport(s); err == nil {
 			t.Fatal("incomplete report accepted")
 		}
 	}
 	// Section labels appearing inside a script are not real report sections.
-	if err := validateUnifiedFindingReport("## 概述\ntext\n```bash\n" + completeFindingReviewReport + "\n```"); err == nil {
+	if err := validateUnifiedFindingReport("## Overview\ntext\n```bash\n" + completeFindingReviewReport + "\n```"); err == nil {
 		t.Fatal("script comments counted as sections")
 	}
 }
@@ -97,9 +97,9 @@ func TestFindingCaseReviewCompletionRequiresReadsNotFreshReport(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := intercept.WithConvID(context.Background(), conv)
-	a := findingReviewConclusion{Summary: "根据对象权限检查的具体证据判断"}
+	a := findingReviewConclusion{Summary: "Judgment based on specific evidence from object permissions check"}
 	for _, id := range ids {
-		a.Decisions = append(a.Decisions, findingReviewDecision{FindingID: id, Verdict: "merged", Reason: "同一 handler", RootCauseEvidence: "各记录的 baseline/proof 指向同一对象所有者校验缺失"})
+		a.Decisions = append(a.Decisions, findingReviewDecision{FindingID: id, Verdict: "merged", Reason: "same handler", RootCauseEvidence: "The baseline/proof of each record points to the same object owner and the verification is missing."})
 	}
 	if err := s.saveFindingReviewConclusion(ctx, conv, a); err == nil {
 		t.Fatal("unread findings accepted")
@@ -165,10 +165,10 @@ func TestFindingCaseReviewRejectsSuggestedVerdict(t *testing.T) {
 	defer s.m.pg.Exec(`DELETE FROM conversations WHERE id=$1`, conv)
 	s.m.pg.Exec(`UPDATE finding_case_review_runs SET state='running' WHERE conversation_id=$1`, conv)
 	ctx := intercept.WithConvID(context.Background(), conv)
-	a := findingReviewConclusion{Summary: "尝试提交已废弃的 suggested 结论"}
+	a := findingReviewConclusion{Summary: "Attempt to submit a deprecated suggested conclusion"}
 	for _, id := range ids[:2] {
 		s.performFindingCaseTool(ctx, "get_finding_record", findingCaseRequest{FindingID: json.RawMessage(fmt.Sprint(id))})
-		a.Decisions = append(a.Decisions, findingReviewDecision{FindingID: id, Verdict: "suggested", Reason: "疑似重复", RootCauseEvidence: "缺少根因证据"})
+		a.Decisions = append(a.Decisions, findingReviewDecision{FindingID: id, Verdict: "suggested", Reason: "Suspected duplicate", RootCauseEvidence: "Lack of root cause evidence"})
 	}
 	if err := s.saveFindingReviewConclusion(ctx, conv, a); err == nil {
 		t.Fatal("retired suggested verdict was accepted")

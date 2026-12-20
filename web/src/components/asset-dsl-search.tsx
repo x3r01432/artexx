@@ -8,7 +8,7 @@ import { type UITranslate, useUITranslation } from "@/i18n/use-ui-translation";
 import { cn } from "@/lib/utils";
 
 // ── DSL autocomplete ──────────────────────────────────────────────────────────
-// Shared by the global asset view (/function/assets) and the per-task 测试资产
+// Shared by the global asset view (/function/assets) and the per-task test assets
 // search, so both search boxes behave and look identical.
 
 const DSL_FIELDS = (ui: UITranslate): { name: string; desc: string; ops: { op: string; desc: string }[] }[] => [
@@ -265,7 +265,7 @@ const KIND_STYLE: Record<string, string> = {
 };
 
 // AssetDslSearch is the shared DSL search box: a monospace input with a
-// field/operator/logic autocomplete popover and a status line ("找到 N 条" /
+// field/operator/logic autocomplete popover and a status line ("N items found" /
 // error / loading). Used by both the global asset view and the per-task view.
 export function AssetDslSearch({
   query,

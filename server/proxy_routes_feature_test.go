@@ -205,7 +205,7 @@ func TestChatProxyToolsListAndSetTaskProxy(t *testing.T) {
 }
 
 func TestChatMentionTaskParsing(t *testing.T) {
-	refs, err := parseChatMentions("请给 @[任务#5 官网渗透] 和 @[task#5 重复] 以及 @[task#19 API审计] 设置代理池")
+	refs, err := parseChatMentions("Please set up a proxy pool for @[task#5 official website penetration] and @[task#5 repeat] and @[task#19 API audit]")
 	if err != nil {
 		t.Fatalf("parseChatMentions error: %v", err)
 	}
@@ -428,7 +428,7 @@ func TestProxyScheduleAndTaskMentionWithPostgres(t *testing.T) {
 	if !found {
 		t.Fatalf("expected task #%d in @task mention search, got %+v", taskID, page.Items)
 	}
-	injected, err := composeChatMentionMessage(pg, fmt.Sprintf("给 @[task#%d proxy-e2e-task] 设置代理池", taskID))
+	injected, err := composeChatMentionMessage(pg, fmt.Sprintf("Set up a proxy pool for @[task#%d proxy-e2e-task]", taskID))
 	if err != nil {
 		t.Fatalf("composeChatMentionMessage: %v", err)
 	}

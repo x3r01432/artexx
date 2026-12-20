@@ -33,14 +33,14 @@ type Task struct {
 	ID                  string `json:"id"`
 	ExpID               int64  `json:"exploration_id"`
 	Remark              string `json:"remark"`
-	Name                string `json:"name"` // 可选任务名称;空=未命名
+	Name                string `json:"name"` // Optional task name; empty = unnamed
 	CategoryID          *int64 `json:"category_id,omitempty"`
 	CategoryName        string `json:"category_name,omitempty"`
 	PinnedAt            int64  `json:"pinned_at,omitempty"`
 	Description         string `json:"description"`
 	Goal                string `json:"goal"`
 	CreatedAt           int64  `json:"created_at"`
-	CompletedAt         int64  `json:"completed_at,omitempty"` // 进入终态的 unix 秒;0=未完成
+	CompletedAt         int64  `json:"completed_at,omitempty"` // unix seconds to enter final state; 0=not completed
 	Paused              bool   `json:"paused"`
 	PauseReason         string `json:"pause_reason,omitempty"`
 	ReconnectAttempt    int    `json:"-"`
@@ -49,14 +49,14 @@ type Task struct {
 	ReconnectExhausted  bool   `json:"-"`
 	ReconnectLastError  string `json:"-"`
 	ReconnectGeneration uint64 `json:"-"`
-	Queued              bool   `json:"queued"` // 因并发上限被挂起、等待空位自动启动;true=尚未开跑
+	Queued              bool   `json:"queued"` // It is suspended due to the concurrency limit and is waiting for free space to start automatically; true=has not yet started.
 	// QueuedAt is an internal Unix-nanosecond ordering key. It is deliberately
 	// finer than CreatedAt so several tasks enqueued in the same second retain
 	// their real FIFO order.
 	QueuedAt           int64   `json:"queued_at,omitempty"`
 	QueueMode          string  `json:"queue_mode,omitempty"`
-	ParentRef          string  `json:"parent_ref,omitempty"`     // 父任务 id(编排 spawn 记录)
-	LLMProfileID       *int64  `json:"llm_profile_id,omitempty"` // 指定运行本任务 planner/worker 的 LLM 配置;nil=用全局激活配置
+	ParentRef          string  `json:"parent_ref,omitempty"`     // Parent task id (arrange spawn record)
+	LLMProfileID       *int64  `json:"llm_profile_id,omitempty"` // Specify the LLM configuration of planner/worker to run this task; nil=use global activation configuration
 	LLMProfileIDs      []int64 `json:"llm_profile_ids,omitempty"`
 	ActiveLLMProfileID *int64  `json:"active_llm_profile_id,omitempty"`
 	LLMChainRevision   int64   `json:"-"`
@@ -64,7 +64,7 @@ type Task struct {
 	LLMFailoverReason  string  `json:"llm_failover_reason,omitempty"`
 	SourceTaskIDs      []int64 `json:"source_task_ids,omitempty"`
 	CompanyIDs         []int64 `json:"company_ids,omitempty"`
-	Status             string  `json:"status"` // persisted lifecycle status (done/failed/timeout 为终态；空/其它则由运行态推导)
+	Status             string  `json:"status"` // persisted lifecycle status (done/failed/timeout is the final state; empty/others are deduced from the running state)
 	// No-result options are immutable. Mutable checkpoint fields use lifecycleMu.
 	NoResultSeconds      int                    `json:"no_result_seconds"`
 	NoResultMinFindings  int                    `json:"no_result_min_findings"`
@@ -73,10 +73,10 @@ type Task struct {
 	NoResultCheckedAt    int64                  `json:"no_result_checked_at,omitempty"`
 	StopReason           string                 `json:"stop_reason"`
 	TimeoutSeconds       int                    `json:"timeout_seconds"`
-	PlanHeartbeatSeconds int                    `json:"plan_heartbeat_seconds"` // planner 心跳触发间隔(秒)
-	CoverageEnabled      bool                   `json:"coverage_enabled"`       // 资产覆盖度功能开关(创建时定,默认开)
+	PlanHeartbeatSeconds int                    `json:"plan_heartbeat_seconds"` // planner heartbeat trigger interval (seconds)
+	CoverageEnabled      bool                   `json:"coverage_enabled"`       // Asset coverage function switch (set at creation time, enabled by default)
 	ShareGlobalAssets    bool                   `json:"share_global_assets"`
-	WorkerCount          int                    `json:"worker_count"` // 本任务 Worker 数;0=用全局默认
+	WorkerCount          int                    `json:"worker_count"` // Number of Workers for this task; 0=use global default
 	FirstRunAt           int64                  `json:"first_run_at,omitempty"`
 	DeadlineAt           int64                  `json:"deadline_at,omitempty"`
 	ActiveRunSeconds     int64                  `json:"active_run_seconds"`
@@ -293,14 +293,14 @@ type Manager struct {
 	workerConfigChanged       func()
 	taskTerminal              func(taskID, status string)
 	active                    string
-	trafficOn                 bool // 流量捕获开关（默认关；settings.traffic_capture）
-	llmRecOn                  bool // LLM 录制开关（默认关；settings.llm_record）
-	llmPoolOn                 bool // LLM 轮询开关（默认关；settings.llm_pool_enabled）
+	trafficOn                 bool // Traffic capture switch (default off; settings.traffic_capture)
+	llmRecOn                  bool // LLM recording switch (default off; settings.llm_record)
+	llmPoolOn                 bool // LLM polling switch (default off; settings.llm_pool_enabled)
 	llmPoolOnLoaded           bool
-	llmPoolBindFallback       bool // 绑定配置失败回落轮询链开关（默认关；settings.llm_pool_bind_fallback）
+	llmPoolBindFallback       bool // Fallback polling chain switch if binding configuration fails (default off; settings.llm_pool_bind_fallback)
 	llmPoolBindFallbackLoaded bool
-	// 联网搜索开关与来源（默认关；settings.web_search_*）。brave-free 需要 braveKey；tavily 需要 tavilyKey。
-	// webSearchProxy 是独立出口代理(http/https/socks5)，与记录流量的 MITM 代理无关。
+	// Network search switch and source (default off; settings.web_search_*). brave-free requires braveKey; tavily requires tavilyKey.
+	// webSearchProxy is a standalone egress proxy (http/https/socks5), independent of the MITM proxy that logs traffic.
 	webSearchOn      bool
 	webSearchBackend string
 	braveKey         string
@@ -375,18 +375,18 @@ const (
 	settingWorkers      = "workers"
 	settingWorkerPools  = "worker_pools"
 	settingLLMRecord    = "llm_record"
-	// LLM 轮询(故障转移)。默认关闭——开启后走「全局激活配置」的 agent 在当前配置
-	// 不可用(余额不足/key 失效/限流/服务异常)时自动切到下一个配置。
-	// settingLLMPoolBindFallback 仅在轮询开启时有意义:默认关闭,即 agent/任务显式
-	// 绑定了某个配置就只用它、失败即失败;开启后绑定的配置失败也会回落到轮询链。
+	// LLM polling (failover). Off by default - after turning it on, go to the "Global Activation Configuration" agent in the current configuration
+	// Automatically switches to the next configuration when it is unavailable (insufficient balance/key invalid/current limiting/service abnormality).
+	// settingLLMPoolBindFallback is only meaningful when polling is turned on: off by default, that is, agent/task explicit
+	// If a certain configuration is bound, just use it. If it fails, it will fail; if the bound configuration fails after it is enabled, it will fall back to the polling chain.
 	settingLLMPoolOn           = "llm_pool_enabled"
 	settingLLMPoolBindFallback = "llm_pool_bind_fallback"
-	// 任务并发上限:开关 + 上限数。默认关闭;开启后默认上限 5(见 defaultConcurrencyLimit)。
+	// Task concurrency upper limit: switch + upper limit number. Off by default; when enabled, the default upper limit is 5 (see defaultConcurrencyLimit).
 	settingConcurrencyOn    = "task_concurrency_enabled"
 	settingConcurrencyLimit = "task_concurrency_limit"
-	// 实验功能:noa 模型驱动上下文压缩(norma v0.4.0)。默认关闭——开启后平台接入的四类
-	// agent(planner/worker/主 agent/对话)由 noa 接管上下文压缩,取代内置 compaction。
-	// 每 run 读一次,切换只影响之后启动的 run。
+	// Experimental feature: noa model-driven context compression (norma v0.4.0). Off by default - four types of platform access after opening
+	// The agent (planner/worker/main agent/conversation) is taken over by noa for context compression, replacing the built-in compaction.
+	// Read once per run, switching only affects subsequent runs.
 	settingNoaCompaction = "noa_compaction"
 	// defaultWebSearchBackend is used when web search is on but no backend was picked.
 	defaultWebSearchBackend = "ddgs"
@@ -422,11 +422,11 @@ func (p *WorkerPool) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(raw.ProfileID, &id); err != nil {
 		var text string
 		if err := json.Unmarshal(raw.ProfileID, &text); err != nil {
-			return fmt.Errorf("profile_id 必须是整数或数字字符串")
+			return fmt.Errorf("profile_id must be an integer or numeric string")
 		}
 		parsed, err := strconv.ParseInt(strings.TrimSpace(text), 10, 64)
 		if err != nil {
-			return fmt.Errorf("profile_id 必须是整数或数字字符串")
+			return fmt.Errorf("profile_id must be an integer or numeric string")
 		}
 		id = parsed
 	}
@@ -451,22 +451,22 @@ func ValidateWorkerPools(pools []WorkerPool) error {
 	total := 0
 	for _, pool := range pools {
 		if pool.ProfileID <= 0 {
-			return fmt.Errorf("worker_pools 中 profile_id 必须大于 0")
+			return fmt.Errorf("profile_id in worker_pools must be greater than 0")
 		}
 		if pool.Workers <= 0 {
-			return fmt.Errorf("worker_pools 中 workers 必须大于 0")
+			return fmt.Errorf("workers in worker_pools must be greater than 0")
 		}
 		if seen[pool.ProfileID] {
-			return fmt.Errorf("worker_pools 中 profile_id %d 重复", pool.ProfileID)
+			return fmt.Errorf("profile_id %d is repeated in worker_pools", pool.ProfileID)
 		}
 		seen[pool.ProfileID] = true
 		if total > 50-pool.Workers {
-			return fmt.Errorf("worker_pools 的 Worker 总数必须在 1 到 50 之间")
+			return fmt.Errorf("The total number of Workers in worker_pools must be between 1 and 50")
 		}
 		total += pool.Workers
 	}
 	if total < 1 || total > 50 {
-		return fmt.Errorf("worker_pools 的 Worker 总数必须在 1 到 50 之间")
+		return fmt.Errorf("The total number of Workers in worker_pools must be between 1 and 50")
 	}
 	return nil
 }
@@ -584,7 +584,7 @@ func (m *Manager) SetWorkerPools(pools []WorkerPool, legacyWorkers ...int) error
 				return err
 			}
 			if profile == nil {
-				return fmt.Errorf("worker_pools 中 profile_id %d 不存在", pool.ProfileID)
+				return fmt.Errorf("profile_id %d does not exist in worker_pools", pool.ProfileID)
 			}
 			if profile.Format == "jev" {
 				return pgdb.ErrJevProfileJudgeOnly
@@ -603,7 +603,7 @@ func (m *Manager) SetWorkerPools(pools []WorkerPool, legacyWorkers ...int) error
 		}
 	} else if len(legacyWorkers) > 0 {
 		if legacyWorkers[0] <= 0 || legacyWorkers[0] > pgdb.MaxTaskWorkerCount {
-			return fmt.Errorf("workers 必须在 1 到 %d 之间", pgdb.MaxTaskWorkerCount)
+			return fmt.Errorf("workers must be between 1 and %d", pgdb.MaxTaskWorkerCount)
 		}
 		workerCount = legacyWorkers[0]
 	}
@@ -620,7 +620,7 @@ func (m *Manager) SetWorkerPools(pools []WorkerPool, legacyWorkers ...int) error
 // SetWorkers persists the concurrent work-agent count and reconciles live tasks.
 func (m *Manager) SetWorkers(n int) error {
 	if n <= 0 || n > pgdb.MaxTaskWorkerCount {
-		return fmt.Errorf("workers 必须在 1 到 %d 之间", pgdb.MaxTaskWorkerCount)
+		return fmt.Errorf("workers must be between 1 and %d", pgdb.MaxTaskWorkerCount)
 	}
 	if err := m.pg.SetSetting(settingWorkers, strconv.Itoa(n)); err != nil {
 		return err
@@ -651,7 +651,7 @@ func NewManager(dir, proxyAddr string) (*Manager, error) {
 	if err != nil {
 		return nil, err
 	}
-	log.Printf("[pg] 数据库配置来源: %s", source)
+	log.Printf("[pg] Database configuration source: %s", source)
 	pg, err := pgdb.Open(dsn)
 	if err != nil {
 		return nil, err
@@ -689,7 +689,7 @@ func NewManager(dir, proxyAddr string) (*Manager, error) {
 		} else {
 			err = tr.RecoverHostDeleteStages(func(_ int64, taskID int64) (bool, error) {
 				if taskID <= 0 {
-					return false, errors.New("归档流量暂存日志缺少任务 ID")
+					return false, errors.New("Archive traffic staging log missing task ID")
 				}
 				task, taskErr := pg.GetTask(taskID)
 				if taskErr != nil {
@@ -718,9 +718,9 @@ func NewManager(dir, proxyAddr string) (*Manager, error) {
 	// Asset auto-completion engine (§5): HTTP probes routed through the recording
 	// proxy (via m.ProxyAddr, which honors the traffic-capture toggle).
 	m.trafficOn = pg.GetBool(settingTrafficCapture, false)
-	// LLM 录制开关（默认关）。录制器每次调用时读取此标志。
+	// LLM recording switch (off by default). The recorder reads this flag each time it is called.
 	m.llmRecOn = pg.GetBool(settingLLMRecord, false)
-	// LLM 轮询与绑定兜底开关（默认关），写入时同步更新内存缓存避免热路径查库。
+	// LLM polling and binding switch (off by default), and the memory cache is updated synchronously when writing to avoid hot path library searches.
 	m.llmPoolOn = pg.GetBool(settingLLMPoolOn, false)
 	m.llmPoolOnLoaded = true
 	m.llmPoolBindFallback = pg.GetBool(settingLLMPoolBindFallback, false)
@@ -750,7 +750,7 @@ func NewManager(dir, proxyAddr string) (*Manager, error) {
 	m.initProxyPool()
 	if m.traffic != nil {
 		if err := m.traffic.SetUpstreamProxy(m.globalProxy); err != nil {
-			log.Printf("[proxy] 全局代理 %q 无效，已忽略: %v", m.globalProxy, err)
+			log.Printf("[proxy] Global proxy %q is invalid and ignored: %v", m.globalProxy, err)
 		}
 	}
 	m.enrich = enrich.New(m.assets, m.ProxyAddr, 4)
@@ -786,7 +786,7 @@ func (m *Manager) SetTrafficEnabled(on bool) error {
 }
 
 // LLMRecordEnabled reports whether LLM request/response recording is on
-// (默认关；settings.llm_record). The recorder consults this per call, so the
+// (Default off; settings.llm_record). The recorder consults this per call, so the
 // toggle takes effect immediately without rebuilding agents.
 func (m *Manager) LLMRecordEnabled() bool {
 	m.mu.RLock()
@@ -807,7 +807,7 @@ func (m *Manager) SetLLMRecordEnabled(on bool) error {
 }
 
 // NoaCompactionEnabled reports whether the experimental noa context-compression
-// mechanism is on (默认关；settings.noa_compaction). Read per agent run via the
+// mechanism is on (default off; settings.noa_compaction). Read per agent run via the
 // injected resolver, so a toggle takes effect on the next run without rebuild.
 func (m *Manager) NoaCompactionEnabled() bool {
 	return m.pg.GetBool(settingNoaCompaction, false)
@@ -819,7 +819,7 @@ func (m *Manager) SetNoaCompaction(on bool) error {
 	return m.pg.SetBool(settingNoaCompaction, on)
 }
 
-// LLMPoolEnabled reports whether LLM failover ("轮询") is on (默认关；
+// LLMPoolEnabled reports whether LLM failover ("polling") is on (default off;
 // settings.llm_pool_enabled). Read when the provider chain is built (applyLLM),
 // so a change requires a rebuild — putSettings does that.
 func (m *Manager) LLMPoolEnabled() bool {
@@ -861,8 +861,8 @@ func (m *Manager) SetLLMPoolEnabled(on bool) error {
 }
 
 // LLMPoolBindFallback reports whether an agent/task that is BOUND to a specific
-// profile still falls back to the chain when that profile fails (默认关：绑定即
-// 独占，失败即失败). Only meaningful while LLMPoolEnabled.
+// profile still falls back to the chain when that profile fails (default off: binding is
+// Exclusive, failure is failure). Only meaningful while LLMPoolEnabled.
 func (m *Manager) LLMPoolBindFallback() bool {
 	if m == nil {
 		return false
@@ -1003,7 +1003,7 @@ const browserMCPName = "browser"
 func (m *Manager) syncBrowserMCPProxy() {
 	servers, err := m.pg.ListMCP()
 	if err != nil {
-		log.Printf("[mcp] browser 代理同步: 读取 MCP 列表失败: %v", err)
+		log.Printf("[mcp] browser agent sync: Failed to read MCP list: %v", err)
 		return
 	}
 	var srv *pgdb.MCPServer
@@ -1038,13 +1038,13 @@ func (m *Manager) syncBrowserMCPProxy() {
 	srv.Args = encodeJSON(args)
 	srv.Env = encodeJSON(env)
 	if _, err := m.pg.SaveMCP(srv); err != nil {
-		log.Printf("[mcp] browser 代理同步失败: %v", err)
+		log.Printf("[mcp] browser agent synchronization failed: %v", err)
 		return
 	}
 	if proxy != "" {
-		log.Printf("[mcp] browser MCP 已挂捕获代理 %s (CA %s)", proxy, cert)
+		log.Printf("[mcp] browser MCP has hung the capture agent %s (CA %s)", proxy, cert)
 	} else {
-		log.Printf("[mcp] browser MCP 已移除捕获代理配置")
+		log.Printf("[mcp] browser MCP has removed capture proxy configuration")
 	}
 }
 
@@ -1341,7 +1341,7 @@ func (m *Manager) UpdateTaskMetadata(taskID string, patch pgdb.TaskPatch) (*Task
 }
 
 // CreateTask creates a task + its exploration and makes it active.
-// timeoutSeconds is the task-level wall-clock budget (0 = 不限时).
+// timeoutSeconds is the task-level wall-clock budget (0 = no time limit).
 func (m *Manager) CreateTask(description, goal string, llmProfileID *int64, timeoutSeconds, planHeartbeatSeconds int) (*Task, error) {
 	var ids []int64
 	if llmProfileID != nil {
@@ -1510,7 +1510,7 @@ func (m *Manager) DeleteCompanyWithAssets(id int64, deleteAssets bool) (int64, e
 
 // ReplaceTaskLLMProfiles resets a task's ordered provider chain and mirrors the
 // committed state onto the live task handle. Terminal tasks are editable too —
-// their 主 Agent 对话 keeps running on the chain after the task finishes.
+// their main Agent conversation keeps running on the chain after the task finishes.
 func (m *Manager) ReplaceTaskLLMProfiles(id string, profileIDs []int64, activeProfileID int64) (int64, error) {
 	n, err := strconv.ParseInt(id, 10, 64)
 	if err != nil {
@@ -1528,10 +1528,10 @@ func (m *Manager) ReplaceTaskLLMProfiles(id string, profileIDs []int64, activePr
 		task.setLLMState(pt.LLMProfileID, pt.ActiveLLMProfileID, pt.LLMProfileIDs, pt.LLMChainRevision, pt.LLMFailoverState, pt.LLMFailoverReason)
 	}
 	m.mu.Unlock()
-	// 终态任务不重开额度阻塞意图:任务已经没有 worker 在跑,重开只会把它们从
-	// blocked 挪到 open——那里既没人执行,也不再满足「重跑意图」的可重跑条件,
-	// 反而变成死状态。终态任务想接着跑,走重跑意图/新增目标,那条路会把任务重新
-	// admit 回运行态。
+	// The final state task does not restart the quota blocking intention: the task has no workers running, restarting it will only remove them from the
+	// blocked is moved to open - no one is executing there, and the rerun condition of "rerun intention" is no longer met.
+	// Instead, it becomes a dead state. If you want to continue running the final task, you can re-run the intention/add a new goal, which way will reset the task.
+	// admit return to run state.
 	if pgdb.IsTerminal(pt.Status) {
 		return 0, nil
 	}
@@ -2065,7 +2065,7 @@ func (m *Manager) TaskStatus(id string) string {
 }
 
 // StampTaskFirstRun stamps first_run_at + deadline_at on the first real run (idempotent
-// in DB) and mirrors deadline_at on the live handle. Returns the deadline unix (0 = 不限).
+// in DB) and mirrors deadline_at on the live handle. Returns the deadline unix (0 = no limit).
 func (m *Manager) StampTaskFirstRun(id string) (int64, error) {
 	m.taskStateMu.Lock()
 	defer m.taskStateMu.Unlock()
@@ -2524,8 +2524,8 @@ func (m *Manager) List() []*Task {
 	for _, t := range m.tasks {
 		out = append(out, t)
 	}
-	// 置顶任务优先，组内按置顶时间倒序；普通任务按 id 倒序。m.tasks 是 map，
-	// 每次轮询都必须重排，id 则为同刻创建任务提供稳定且唯一的兜底顺序。
+	// Top tasks take priority, and the group is in descending order by pin time; ordinary tasks are in descending order by id. m.tasks is a map,
+	// Each poll must be rescheduled, and id provides a stable and unique order for creating tasks at the same time.
 	sort.Slice(out, func(i, j int) bool {
 		iState := out[i].lifecycleSnapshot()
 		jState := out[j].lifecycleSnapshot()
@@ -2575,8 +2575,8 @@ func (t *Task) NotifyFinding(intentID int64, summary string) {
 
 // NotifyGoal records that one OR MORE goals were added in a single set_goals call —
 // by the human via the main agent — then wakes the planner, so the next round spells
-// out "人新增了 N 个目标：…" instead of the planner having to spot new open goals in
-// the overview. One call → one trigger event (set_goals 的一次批量算一条，不逐条刷屏).
+// out "People added N new goals:..." instead of the planner having to spot new open goals in
+// the overview. One call → one trigger event (one batch of set_goals is counted as one, and the screen is not refreshed one by one).
 // The event survives an early-returning terminal round (drain happens after the gate),
 // so a set_goals that revives a done task still surfaces it once the task is running.
 func (t *Task) NotifyGoal(texts []string) {
@@ -2591,7 +2591,7 @@ func (t *Task) NotifyGoal(texts []string) {
 
 // NotifyHint records that one OR MORE hints were added in a single add_hint call —
 // by the human via the main agent, or by cross-task orchestration — then wakes the
-// planner, so the next round is told "人新增了 N 条战略提示：…" and looks at them
+// planner, so the next round is told "People have added N strategic tips:..." and looks at them
 // directly instead of having to spot the new hint folded into the graph overview.
 // One call → one trigger event (a batched add_hint counts as one, not one per hint).
 func (t *Task) NotifyHint(texts []string) {
@@ -2604,7 +2604,7 @@ func (t *Task) NotifyHint(texts []string) {
 	t.Notify()
 }
 
-// NotifyGoalDeleted records that the human deleted a goal (via 总览的目标管理), then
+// NotifyGoalDeleted records that the human deleted a goal (via Overview Goal Management), then
 // wakes the planner so the next round spells out which goal was removed. The event
 // survives an early-returning terminal round (drain happens after the gate).
 func (t *Task) NotifyGoalDeleted(text string) {
@@ -2618,7 +2618,7 @@ func (t *Task) NotifyGoalDeleted(text string) {
 	t.Notify()
 }
 
-// NotifyGoalEdited records that the human edited a goal (via 总览的目标管理), then wakes
+// NotifyGoalEdited records that the human edited a goal (via Overview's goal management), then wakes
 // the planner so the next round spells out the old→new change. The event survives an
 // early-returning terminal round (drain happens after the gate).
 func (t *Task) NotifyGoalEdited(oldText, newText string) {
@@ -2632,7 +2632,7 @@ func (t *Task) NotifyGoalEdited(oldText, newText string) {
 	t.Notify()
 }
 
-// NotifyCancelled records that the human deleted intentID (reason = 删除原因), then
+// NotifyCancelled records that the human deleted intentID (reason = deletion reason), then
 // wakes the planner so the next round spells out which intent was removed and why.
 // summary is the intent's text captured before deletion — needed for hard delete,
 // where the node is gone by the time the planner reads the trigger. Applies to both

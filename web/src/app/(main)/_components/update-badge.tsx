@@ -10,14 +10,14 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
 
 /**
- * 顶栏的"有新版本"提示：整页加载时查一次，有更新就在版本号旁边亮出来，
- * 点击直达系统配置页的「版本与更新」卡片。
+ * "New version available" prompt in the top bar: Check once when the entire page is loaded. If there is an update, it will be highlighted next to the version number.
+ * Click the "Version and Updates" card to go directly to the system configuration page.
  *
- * 后端对 GitHub 的查询结果有 30 分钟缓存，所以这里每次挂载都查一次是安全的
- * ——未认证的 GitHub API 只有 60 次/小时/IP，没有那层缓存的话，多开几个标签页
- * 就会把配额耗光，之后真想更新反而查不动。
+ * The backend caches GitHub query results for 30 minutes, so it is safe to check it every time it is mounted.
+ * ——The unauthenticated GitHub API only has 60 times/hour/IP. If there is no such layer of caching, open a few more tabs.
+ * will use up the quota, and then I really want to update but I can't find it.
  *
- * 查询失败一律静默：顶栏不是报错的地方，用户进设置页点「检查更新」会看到原因。
+ * Silence when query fails: The top bar is not the place to report errors. Users can see the reasons by going to the settings page and clicking "Check for Updates".
  */
 export function UpdateBadge() {
   const { t } = useTranslation();
@@ -28,11 +28,11 @@ export function UpdateBadge() {
     api
       .checkUpdate()
       .then((r) => {
-        // has_update 已经包含了"版本号可比较"的判断，开发构建不会亮这个提示。
+        // has_update already includes the judgment of "comparable version numbers", and this prompt will not be displayed during development builds.
         if (alive && r.has_update && r.latest) setLatest(r.latest.replace(/^v(?=\d)/, ""));
       })
       .catch(() => {
-        // 静默：没网 / GitHub 限流都不该在顶栏弹错误。
+        // Silent: There should be no error in the top bar even if there is no Internet connection/GitHub current limit.
       });
     return () => {
       alive = false;
@@ -47,7 +47,7 @@ export function UpdateBadge() {
       title={t("update.hint", { version: latest })}
       className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-1 font-medium text-primary-foreground text-xs transition-opacity hover:opacity-90"
     >
-      {/* 呼吸点：顶栏元素很多，纯文字容易被忽略，动效让它一眼可见。 */}
+      {/* Breathing point: There are many elements in the top bar. Pure text is easy to be ignored, but animation makes it visible at a glance. */}
       <span className="relative flex size-1.5">
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary-foreground opacity-75" />
         <span className="relative inline-flex size-1.5 rounded-full bg-primary-foreground" />

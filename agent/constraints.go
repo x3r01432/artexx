@@ -35,15 +35,15 @@ func constraintBlock(ts *db.ExplorationStore) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("\n\n【操作约束（最高优先级，凌驾于下方一切探索/拓面启发式；每生成一条意图、每执行一个动作前都必须先自检是否违反，违反即不得进行）】：")
+	b.WriteString("\n\n [Operation constraints (highest priority, overriding all exploration/expansion heuristics below; every intention is generated and every action must be self-checked before executing an action to see if it is violated, otherwise no progress will be made)]:")
 	if len(allow) > 0 {
-		b.WriteString("\n允许的操作：\n")
+		b.WriteString("Operations allowed by \n: \n")
 		b.WriteString(strings.Join(allow, "\n"))
 	}
 	if len(deny) > 0 {
-		b.WriteString("\n禁止的操作：\n")
+		b.WriteString("Operations prohibited by \n: \n")
 		b.WriteString(strings.Join(deny, "\n"))
 	}
-	b.WriteString("\n（发现约束之外的新目标/新端口/新主机，不等于获得授权：除非它落在上述允许范围内，否则记为 out-of-scope 事实并跳过，不得为其派生意图或执行动作。）")
+	b.WriteString("\n (Discovering a new target/new port/new host outside the constraints does not equal authorization: unless it falls within the allowed scope above, it is recorded as an out-of-scope fact and skipped, and no intents or actions may be derived for it.)")
 	return b.String()
 }

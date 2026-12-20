@@ -61,15 +61,15 @@ func scriptReferences(fsys *scriptFS, command, dir string, depth int) []scriptRe
 // filesystem access goes through fsys, which confines it to the workspace.
 func scriptReferencesBounded(fsys *scriptFS, command, dir string, depth int, remaining *int) []scriptReference {
 	if *remaining <= 0 || len(command) > maxReviewScriptBytes {
-		return []scriptReference{{problem: "Shell 内联执行内容超过静态解析总量限制"}}
+		return []scriptReference{{problem: "Shell inline execution content exceeds the total static parsing limit"}}
 	}
 	*remaining--
 	if depth > 4 {
-		return []scriptReference{{problem: "嵌套 Shell 命令超过静态解析范围"}}
+		return []scriptReference{{problem: "Nested shell command exceeds static parsing scope"}}
 	}
 	tree, err := syntax.NewParser().Parse(strings.NewReader(command), "review")
 	if err != nil {
-		return []scriptReference{{problem: "无法静态解析当前 Shell 命令：" + err.Error()}}
+		return []scriptReference{{problem: "Unable to statically parse the current shell command:" + err.Error()}}
 	}
 	var refs []scriptReference
 	sourceInputs := map[*syntax.CallExpr]reviewSourceInput{}
@@ -130,7 +130,7 @@ func scriptReferencesBounded(fsys *scriptFS, command, dir string, depth int, rem
 			}
 		}
 		if !ok || path == "" {
-			refs = append(refs, scriptReference{problem: "执行脚本路径包含动态展开，无法确定实际文件"})
+			refs = append(refs, scriptReference{problem: "The execution script path contains dynamic expansion and the actual file cannot be determined"})
 			return
 		}
 		if !filepath.IsAbs(path) {
@@ -141,14 +141,14 @@ func scriptReferencesBounded(fsys *scriptFS, command, dir string, depth int, rem
 					return
 				}
 
-				refs = append(refs, scriptReference{path: path, problem: "执行目录不确定，无法解析相对脚本路径"})
+				refs = append(refs, scriptReference{path: path, problem: "The execution directory is uncertain and the relative script path cannot be resolved."})
 				return
 			}
 			path = filepath.Join(dir, path)
 		}
 		absolute, err := filepath.Abs(path)
 		if err != nil {
-			refs = append(refs, scriptReference{path: path, problem: "无法解析绝对路径"})
+			refs = append(refs, scriptReference{path: path, problem: "Unable to resolve absolute path"})
 			return
 		}
 		if ref, ok := generated[absolute]; ok {
@@ -197,13 +197,13 @@ func scriptReferencesBounded(fsys *scriptFS, command, dir string, depth int, rem
 		args, resolved := constantCallArgs(args, constants)
 		name, ok := staticCommandName(args[0])
 		if !resolved || !ok {
-			refs = append(refs, scriptReference{problem: "动态命令入口，无法确定是否执行脚本"})
+			refs = append(refs, scriptReference{problem: "Dynamic command entry, unable to determine whether to execute the script"})
 			return true
 		}
 		wrappedArgs := args
 		args, name, ok = unwrapScriptCall(args)
 		if !ok {
-			refs = append(refs, scriptReference{problem: "包装命令的执行入口不确定"})
+			refs = append(refs, scriptReference{problem: "The execution entry of the packaging command is uncertain"})
 			return true
 		}
 		trackWrites(stmt, args)
@@ -252,7 +252,7 @@ func scriptReferencesBounded(fsys *scriptFS, command, dir string, depth int, rem
 					sourceInputs[call] = reviewSourceInput{ref: ref}
 				}
 			} else {
-				refs = append(refs, scriptReference{problem: "source 缺少脚本路径"})
+				refs = append(refs, scriptReference{problem: "source missing script path"})
 			}
 			return true
 		}
@@ -273,10 +273,10 @@ func scriptReferencesBounded(fsys *scriptFS, command, dir string, depth int, rem
 								refs = append(refs, scriptReferencesBounded(fsys, inline, dir, depth+1, remaining)...)
 							}
 						} else {
-							refs = append(refs, scriptReference{problem: "Shell 内联执行内容不确定"})
+							refs = append(refs, scriptReference{problem: "Shell inline execution content is uncertain"})
 						}
 					} else if shell {
-						refs = append(refs, scriptReference{problem: "Shell 内联执行缺少命令内容"})
+						refs = append(refs, scriptReference{problem: "Shell inline execution lacks command content"})
 					}
 					return true
 				}
@@ -285,11 +285,11 @@ func scriptReferencesBounded(fsys *scriptFS, command, dir string, depth int, rem
 				}
 				if value == "-m" && strings.HasPrefix(base, "python") {
 					if pythonModuleShellEnvironmentUnknown(fsys, tree, call, name, sourceInputs, constants, &envAnalysisRemaining) {
-						refs = append(refs, scriptReference{problem: "前序 Shell 操作可能改变 Python 模块环境，无法确认源码入口"})
+						refs = append(refs, scriptReference{problem: "The pre-order Shell operation may change the Python module environment and the source code entry cannot be confirmed."})
 						return true
 					}
 					if i+1 >= len(args) {
-						refs = append(refs, scriptReference{problem: "Python 模块执行缺少模块名称"})
+						refs = append(refs, scriptReference{problem: "Python module execution missing module name"})
 						return true
 					}
 					module, known := staticWord(args[i+1])
@@ -299,7 +299,7 @@ func scriptReferencesBounded(fsys *scriptFS, command, dir string, depth int, rem
 						}
 					}
 					if !known {
-						refs = append(refs, scriptReference{problem: "Python 模块名称包含动态展开"})
+						refs = append(refs, scriptReference{problem: "Python module name contains dynamic expansion"})
 						return true
 					}
 					refs = append(refs, pythonModuleReferences(fsys, name, module, dir, args, wrappedArgs[:len(wrappedArgs)-len(args)], call, generated, constants)...)
@@ -321,7 +321,7 @@ func scriptReferencesBounded(fsys *scriptFS, command, dir string, depth int, rem
 						i++
 						continue
 					}
-					refs = append(refs, scriptReference{problem: "Shell 初始化选项缺少脚本路径"})
+					refs = append(refs, scriptReference{problem: "Shell initialization option missing script path"})
 					return true
 				}
 				if strings.HasPrefix(value, "-") {
@@ -343,7 +343,7 @@ func scriptReferencesBounded(fsys *scriptFS, command, dir string, depth int, rem
 				}
 			}
 			if len(args) > 1 || len(tree.Stmts) > 1 || strings.Contains(command, "|") {
-				refs = append(refs, scriptReference{problem: "解释器从外部标准输入执行代码，无法取得文件快照"})
+				refs = append(refs, scriptReference{problem: "The interpreter executes code from external standard input and cannot obtain a file snapshot."})
 			}
 			return true
 		}
@@ -415,16 +415,16 @@ func captureScripts(workingDir, containerRoot, hostRoot, tool string, arguments 
 			file.Source = "file"
 		}
 		if file.Path == "" {
-			file.Path = "<无法确定的脚本>"
+			file.Path = "<Undetermined script>"
 		}
 		if ref.problem != "" {
-			file.Truncated = strings.Contains(ref.problem, "超过")
+			file.Truncated = strings.Contains(ref.problem, "exceed")
 			status = "incomplete"
 			files = append(files, file)
 			continue
 		}
 		if len(files) >= 8 {
-			files = append(files, ReviewScript{Path: file.Path, ReadError: "本次调用超过 8 个脚本文件"})
+			files = append(files, ReviewScript{Path: file.Path, ReadError: "More than 8 script files are called this time"})
 			status = "incomplete"
 			break
 		}
@@ -435,7 +435,7 @@ func captureScripts(workingDir, containerRoot, hostRoot, tool string, arguments 
 		}
 		if err != nil {
 			file.ReadError = err.Error()
-			if strings.Contains(file.ReadError, "超过") {
+			if strings.Contains(file.ReadError, "exceed") {
 				file.Truncated = true
 			}
 			status = "incomplete"
@@ -449,19 +449,19 @@ func captureScripts(workingDir, containerRoot, hostRoot, tool string, arguments 
 			continue
 		}
 		if tool == "shell_send" {
-			file.ReadError = "交互会话可能已切换目录或连接远端，无法确认本机文件就是实际执行脚本"
+			file.ReadError = "The interactive session may have switched directories or connected to the remote end, and it is impossible to confirm that the local file is the actual executed script."
 			status = "incomplete"
 			files = append(files, file)
 			continue
 		}
 		if !utf8.Valid(content) || bytes.ContainsRune(content, 0) {
-			file.ReadError = "脚本不是有效 UTF-8 文本"
+			file.ReadError = "Script is not valid UTF-8 text"
 			status = "incomplete"
 			files = append(files, file)
 			continue
 		}
 		if len(content) > maxReviewScriptBytes || total+len(content) > maxReviewScriptBytes {
-			file.ReadError = "脚本超过完整快照总量限制（1 MiB），未附加部分内容"
+			file.ReadError = "Script exceeds full snapshot total size limit (1 MiB), partial content is not appended"
 			file.Truncated = true
 			status = "incomplete"
 			files = append(files, file)
@@ -485,10 +485,10 @@ func readScript(path string) ([]byte, error) {
 		return nil, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("不是普通文件")
+		return nil, fmt.Errorf("Not an ordinary file")
 	}
 	if info.Size() > maxReviewScriptBytes {
-		return nil, fmt.Errorf("脚本超过完整快照限制（1 MiB）")
+		return nil, fmt.Errorf("Script exceeds full snapshot limit (1 MiB)")
 	}
 	f, err := os.Open(path)
 	if err != nil {

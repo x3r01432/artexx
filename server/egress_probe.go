@@ -1,10 +1,10 @@
 package server
 
-// egress_probe.go —— 全局出口代理的连通性探测。
+// egress_probe.go - Global egress proxy connectivity probe.
 //
-// settings.global_proxy 保存时只做格式校验、一个字节都不发，所以死代理也能保存成功。
-// 这里真发探测请求：① 直连的出口 IP，② 经这个代理的出口 IP。
-// ② 发往哪个地址由 egressTarget 决定——那是本文件唯一需要判断的地方。
+// settings.global_proxy only performs format verification when saving and does not send a single byte, so even dead proxies can be saved successfully.
+// The detection request is actually sent here: ① the directly connected egress IP, ② the egress IP via this proxy.
+// ② Which address to send to is determined by egressTarget - that is the only judgment required in this document.
 
 import (
 	"context"
@@ -29,10 +29,10 @@ import (
 
 const settingEgressProbeURL = "egress_probe_url"
 
-// defaultEgressProbes 按顺序尝试，第一个成功即停；自定义地址为空时使用。
+// defaultEgressProbes is tried in order, stopping when the first one succeeds; used when the custom address is empty.
 var defaultEgressProbes = []string{
-	"https://api.ipify.org?format=json", // 返回 {"ip":"1.2.3.4"}
-	"https://ifconfig.me/ip",            // 返回纯文本 1.2.3.4
+	"https://api.ipify.org?format=json", // Return {"ip":"1.2.3.4"}
+	"https://ifconfig.me/ip",            // Return plain text 1.2.3.4
 }
 
 func (m *Manager) EgressProbeURL() string {
@@ -51,22 +51,22 @@ func (m *Manager) egressProbes() []string {
 	return defaultEgressProbes
 }
 
-// validateProbeURL 只放行指向"非本机、非链路本地"的绝对 http(s) 地址。
+// validateProbeURL only passes absolute http(s) addresses that point to "non-native, non-link-local" addresses.
 //
-// 这个接口要登录，但仍要挡：agent 可能被目标页面诱导去调它，而"本机"在容器里就是 ARTEX
-// 自己（管理端口、云元数据 169.254.169.254）。**私网地址是刻意放行的**——自定义探测服务
-// 的主用途就是内网回显，挡掉 192.168/10/172.16 等于废掉这个功能。
+// This interface needs to be logged in, but still needs to be blocked: the agent may be induced by the target page to adjust it, and the "local machine" in the container is ARTEX
+// self (management port, cloud metadata 169.254.169.254). **Private network addresses are deliberately released**——Customized detection service
+// The main purpose is intranet echo. Blocking 192.168/10/172.16 is equivalent to abolishing this function.
 func validateProbeURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	u, err := url.Parse(raw)
 	if err != nil {
-		return "", errors.New("probe_url 不是合法 URL")
+		return "", errors.New("probe_url is not a valid URL")
 	}
 	if !strings.EqualFold(u.Scheme, "http") && !strings.EqualFold(u.Scheme, "https") {
-		return "", errors.New("probe_url 只支持 http / https")
+		return "", errors.New("probe_url only supports http/https")
 	}
 	if u.Host == "" || u.Hostname() == "" {
-		return "", errors.New("probe_url 缺少主机名")
+		return "", errors.New("probe_url is missing hostname")
 	}
 	if err := probeCheckURL(u); err != nil {
 		return "", err
@@ -74,13 +74,13 @@ func validateProbeURL(raw string) (string, error) {
 	return raw, nil
 }
 
-// probeCheckRedirect 逐跳校验，挡住"公网地址 302 到 127.0.0.1"这种绕法。
+// probeCheckRedirect performs hop-by-hop verification to block the bypass method of "public network address 302 to 127.0.0.1".
 func probeCheckRedirect(next *http.Request, via []*http.Request) error {
 	if len(via) >= 3 {
-		return errors.New("重定向次数过多")
+		return errors.New("Too many redirects")
 	}
 	if len(via) > 0 && next.URL.Host != via[0].URL.Host {
-		return fmt.Errorf("拒绝跨主机重定向（%s → %s）", via[0].URL.Host, next.URL.Host)
+		return fmt.Errorf("Reject cross-host redirection (%s → %s)", via[0].URL.Host, next.URL.Host)
 	}
 	return probeCheckURL(next.URL)
 }
@@ -97,11 +97,11 @@ func probeCheckURL(u *url.URL) error {
 		var ok bool
 		ip, ok = repeaterParseLegacyIPv4(host)
 		if !ok {
-			return fmt.Errorf("拒绝无法解析的数字主机地址 %q", host)
+			return fmt.Errorf("Reject unresolved numeric host address %q", host)
 		}
 	}
 	if strings.EqualFold(host, "localhost") || (ip != nil && probeIsBlockedDialIP(ip)) {
-		return errors.New("拒绝访问本机/链路本地地址")
+		return errors.New("Deny access to local/link-local addresses")
 	}
 	return nil
 }
@@ -126,22 +126,22 @@ func probeBlockSensitiveDial(_, address string, _ syscall.RawConn) error {
 	}
 	ip := net.ParseIP(host)
 	if ip == nil {
-		return fmt.Errorf("无法解析目标地址 %q", host)
+		return fmt.Errorf("Unable to resolve destination address %q", host)
 	}
 	if probeIsBlockedDialIP(ip) {
-		return fmt.Errorf("拒绝访问本机/链路本地地址 %s", ip)
+		return fmt.Errorf("Access denied to local/link-local address %s", ip)
 	}
 	return nil
 }
 
-// userinfoRe 匹配 URL 里的 user:pass@。
+// userinfoRe matches user:pass@ in the URL.
 var userinfoRe = regexp.MustCompile(`://[^/@\s]+@`)
 
-// maskSecrets 去掉 URL 里的用户名密码。它们会进 Configured / Path / probes[].error，
-// 而这三处都会被界面渲染或写进日志。
+// maskSecrets removes the username and password from the URL. They will go to Configured/Path/probes[].error,
+// These three places will be rendered by the interface or written into the log.
 func maskSecrets(s string) string { return userinfoRe.ReplaceAllString(s, "://***@") }
 
-// egressAttempt 保留每个地址的失败原因，才能区分"连不上代理"和"代理通但出不了网"。
+// egressAttempt retains the failure reason of each address to distinguish between "cannot connect to the proxy" and "the proxy is connected but cannot get out of the network".
 type egressAttempt struct {
 	URL       string `json:"url"`
 	OK        bool   `json:"ok"`
@@ -150,15 +150,15 @@ type egressAttempt struct {
 	Error     string `json:"error,omitempty"`
 }
 
-// egressProbeResult 是一个链路形态的探测汇总。
+// egressProbeResult is a detection summary of the link form.
 type egressProbeResult struct {
 	OK        bool            `json:"ok"`
-	ExitIP    string          `json:"exit_ip,omitempty"` // 外界看到的出口 IP
+	ExitIP    string          `json:"exit_ip,omitempty"` // Exit IP seen by the outside world
 	Via       string          `json:"via,omitempty"`     // direct / http / https / socks5
 	ViaLabel  string          `json:"via_label,omitempty"`
 	LatencyMS int64           `json:"latency_ms"`
 	Error     string          `json:"error,omitempty"`
-	Probes    []egressAttempt `json:"probes"` // 每个地址的明细，便于排查
+	Probes    []egressAttempt `json:"probes"` // Details of each address for easy troubleshooting
 	// proxyAlive records that probing through a proxy proved the proxy itself
 	// completed handshake and responded (e.g. an HTTPS echo site returned
 	// 429/503/HTML, or a SOCKS5 proxy returned a target-unreachable reply),
@@ -167,33 +167,33 @@ type egressProbeResult struct {
 	proxyAlive bool
 }
 
-// egressCheck 是报告里的一行，对应一个链路形态。
+// egressCheck is a line in the report, corresponding to a link state.
 type egressCheck struct {
 	Key        string            `json:"key"`   // direct | global
-	Label      string            `json:"label"` // 中文说明，前端直接显示
-	Path       string            `json:"path"`  // 实际使用的代理地址（空 = 直连）
+	Label      string            `json:"label"` // Chinese instructions, displayed directly on the front end
+	Path       string            `json:"path"`  // Actual proxy address used (empty = direct connection)
 	Skipped    bool              `json:"skipped,omitempty"`
 	SkipReason string            `json:"skip_reason,omitempty"`
 	SkipCode   string            `json:"skip_code,omitempty"`
 	Result     egressProbeResult `json:"result"`
 }
 
-// egressReport 是 POST /api/settings/proxy/test 的返回体。
+// egressReport is the return body of POST /api/settings/proxy/test.
 type egressReport struct {
-	OK             bool             `json:"ok"`          // 以"② 经全局代理"为准；未配代理时看"① 直连"
-	Capture        bool             `json:"capture"`     // 当前是否开启流量捕获
-	Configured     string           `json:"configured"`  // 表单传上来的 global_proxy
-	AgentProxy     string           `json:"agent_proxy"` // ProxyAddr() 的实际返回值
+	OK             bool             `json:"ok"`          // Please refer to "② via global proxy"; if no proxy is configured, please refer to "① Direct connection"
+	Capture        bool             `json:"capture"`     // Whether traffic capture is currently enabled
+	Configured     string           `json:"configured"`  // global_proxy passed from the form
+	AgentProxy     string           `json:"agent_proxy"` // Actual return value of ProxyAddr()
 	Checks         []egressCheck    `json:"checks"`
 	Warnings       []string         `json:"warnings,omitempty"`
 	WarningDetails []productMessage `json:"warning_details,omitempty"`
 }
 
-// probeEgress 不碰数据库、不碰 Server，所以测试里可以直接调、完全离线。
+// probeEgress does not touch the database or server, so it can be directly adjusted during testing and completely offline.
 func probeEgress(ctx context.Context, proxyRaw, caPEMPath string, probes []string, timeout time.Duration) egressProbeResult {
 	start := time.Now()
 
-	// 复用 traffic 包的校验，保证"什么算合法代理"全项目只有一处定义。
+	// Reuse the verification of traffic packets to ensure that there is only one definition of "what is a legal agent" in the entire project.
 	var proxyURL *url.URL
 	if strings.TrimSpace(proxyRaw) != "" {
 		u, err := traffic.ValidateProxyURL(proxyRaw)
@@ -202,7 +202,7 @@ func probeEgress(ctx context.Context, proxyRaw, caPEMPath string, probes []strin
 				OK:        false,
 				Error:     maskSecrets(err.Error()),
 				LatencyMS: time.Since(start).Milliseconds(),
-				// 空数组不是 nil：nil 会序列化成 JSON null，前端按数组处理会炸。
+				// An empty array is not nil: nil will be serialized into JSON null, and the front end will explode when processed as an array.
 				Probes: []egressAttempt{},
 			}
 		}
@@ -213,7 +213,7 @@ func probeEgress(ctx context.Context, proxyRaw, caPEMPath string, probes []strin
 
 	client := &http.Client{
 		Transport: tr,
-		// 比 ctx 宽 2 秒，让 ctx 先到期，错误里才是 "context deadline exceeded"。
+		// 2 seconds wider than ctx, let ctx expire first, and the error will be "context deadline exceeded".
 		Timeout:       timeout + 2*time.Second,
 		CheckRedirect: probeCheckRedirect,
 	}
@@ -233,10 +233,10 @@ func probeEgress(ctx context.Context, proxyRaw, caPEMPath string, probes []strin
 		a := egressAttempt{URL: maskSecrets(target), LatencyMS: time.Since(t0).Milliseconds()}
 		if err != nil {
 			a.Error = maskSecrets(err.Error())
-			// 只在证书类错误上补一句，否则连不上代理也会挂上不相干的 CA 说明。
-			// 必须写进 probes[].error——界面渲染的是它，不是 result.error。
+			// Only add one sentence for certificate errors, otherwise irrelevant CA instructions will be displayed if the agent cannot be connected.
+			// Must be written into probes[].error - it is the interface that is rendered, not result.error.
 			if caErr != nil && strings.Contains(a.Error, "certificate") {
-				a.Error = "流量捕获的 CA 不可用（" + caErr.Error() + "）：证书错误可能由此而来。" + a.Error
+				a.Error = "The CA for traffic capture is not available (" + caErr.Error() + "): Certificate errors may come from this." + a.Error
 			}
 			if proxyURL != nil {
 				if isGlobalProxyDialFailure(err, proxyRaw) {
@@ -251,8 +251,8 @@ func probeEgress(ctx context.Context, proxyRaw, caPEMPath string, probes []strin
 		attempts = append(attempts, a)
 
 		if a.OK {
-			// via 说的是代理协议，不是出口的网络类型。
-			via, viaLabel := "direct", "直连"
+			// via refers to the proxy protocol, not the export network type.
+			via, viaLabel := "direct", "direct connection"
 			if proxyURL != nil {
 				via, viaLabel = proxyURL.Scheme, schemeLabel(proxyURL.Scheme)
 			}
@@ -270,29 +270,29 @@ func probeEgress(ctx context.Context, proxyRaw, caPEMPath string, probes []strin
 
 	return egressProbeResult{
 		OK:         false,
-		Error:      "全部探测地址均失败",
+		Error:      "All detection addresses failed",
 		LatencyMS:  time.Since(start).Milliseconds(),
 		Probes:     attempts,
 		proxyAlive: proxyURL != nil && ctx.Err() == nil && anyProxyAnswered && !anyProxyDialErr,
 	}
 }
 
-// schemeLabel 把协议名翻译成人话（"http" → "HTTP 代理"）。
+// schemeLabel translates the protocol name into human language ("http" → "HTTP proxy").
 func schemeLabel(scheme string) string {
 	switch strings.ToLower(scheme) {
 	case "http":
-		return "HTTP 代理"
+		return "HTTP proxy"
 	case "https":
-		return "HTTPS 代理"
+		return "HTTPS proxy"
 	case "socks5", "socks5h":
-		return "SOCKS5 代理"
+		return "SOCKS5 proxy"
 	default:
-		return strings.ToUpper(scheme) + " 代理"
+		return strings.ToUpper(scheme) + " agent"
 	}
 }
 
-// buildProbeTransport 不能用 http.DefaultTransport：它的 Proxy 会读容器里的 HTTP_PROXY，
-// 那样"测直连"其实走了代理。这里 Proxy 留 nil 才是真直连。
+// buildProbeTransport cannot use http.DefaultTransport: its Proxy will read HTTP_PROXY in the container,
+// In this way, "testing direct connection" actually uses the agent. Here, leaving nil for Proxy is a true direct connection.
 func buildProbeTransport(proxyURL *url.URL, caPEMPath string) (*http.Transport, error) {
 	tr := &http.Transport{
 		DisableKeepAlives:   true,
@@ -301,26 +301,26 @@ func buildProbeTransport(proxyURL *url.URL, caPEMPath string) (*http.Transport, 
 	if proxyURL != nil {
 		tr.Proxy = http.ProxyURL(proxyURL)
 	} else {
-		// 直连时在拨号阶段再查一次：挡住"域名解析后才变成 127.0.0.1"（DNS rebinding）。
-		// 走代理时不装——那时拨的是代理地址，用户配 127.0.0.1 的本地代理是允许的。
+		// Check again during the dial-up phase during direct connection: block "Domain name becomes 127.0.0.1 after resolution" (DNS rebinding).
+		// Do not install when using the proxy - the proxy address is dialed at that time, and the local proxy configured by the user at 127.0.0.1 is allowed.
 		tr.DialContext = (&net.Dialer{Timeout: 10 * time.Second, Control: probeBlockSensitiveDial}).DialContext
 	}
-	// CA 不可用不 panic，把原因带回去拼进失败原因——否则只会看到 x509，看不出真实原因。
+	// If the CA is unavailable, do not panic. Take the reason back and spell in the failure reason - otherwise you will only see x509 and not the real reason.
 	if path := strings.TrimSpace(caPEMPath); path != "" {
 		pemBytes, err := os.ReadFile(path)
 		if err != nil {
-			return tr, fmt.Errorf("读不到 %s", path)
+			return tr, fmt.Errorf("Cannot read %s", path)
 		}
 		pool := x509.NewCertPool()
 		if !pool.AppendCertsFromPEM(pemBytes) {
-			return tr, fmt.Errorf("%s 不是有效的 PEM", path)
+			return tr, fmt.Errorf("%s is not a valid PEM", path)
 		}
 		tr.TLSClientConfig = &tls.Config{RootCAs: pool}
 	}
 	return tr, nil
 }
 
-// probeOne 支持 JSON（{"ip":"..."}）和纯文本；认不出就报错，绝不猜一个 IP。
+// probeOne supports JSON ({"ip":"..."}) and plain text; if it is not recognized, it will report an error and never guess an IP.
 func probeOne(ctx context.Context, client *http.Client, target string) (string, error) {
 	ip, _, err := probeOneWithStatus(ctx, client, target)
 	return ip, err
@@ -335,7 +335,7 @@ func probeOneWithStatus(ctx context.Context, client *http.Client, target string)
 
 	resp, err := client.Do(req)
 	if err != nil {
-		// 原样返回：dial refused / deadline exceeded / x509 各自对应不同故障。
+		// Return as it is: dial refused / deadline exceeded / x509 each corresponds to different faults.
 		return "", false, err
 	}
 	defer resp.Body.Close()
@@ -361,24 +361,24 @@ func probeOneWithStatus(ctx context.Context, client *http.Client, target string)
 	}
 	if json.Unmarshal(body, &v) == nil && v.IP != "" {
 		if net.ParseIP(strings.TrimSpace(v.IP)) == nil {
-			return "", proxyAnswered, errors.New("响应里的 ip 字段不是合法 IP")
+			return "", proxyAnswered, errors.New("The ip field in the response is not a legal IP")
 		}
 		return strings.TrimSpace(v.IP), true, nil
 	}
 
-	// net.ParseIP 顺便挡掉 HTML（反爬页、代理错误页）。
+	// net.ParseIP blocks HTML (anti-crawling pages, proxy error pages) by the way.
 	if s := strings.TrimSpace(string(body)); net.ParseIP(s) != nil {
 		return s, true, nil
 	}
-	return "", proxyAnswered, fmt.Errorf("无法从响应中解析出 IP（收到 %d 字节，可能是反爬页或代理错误页）", len(body))
+	return "", proxyAnswered, fmt.Errorf("Unable to resolve IP from response (received %d bytes, possibly anti-crawl or proxy error page)", len(body))
 }
 
-// egressTarget 决定 ② 把请求发到哪：
+// egressTarget determines ② where to send the request:
 //
-//	捕获关 → 表单值；捕获开+已保存 → MITM；捕获开+未保存 → 表单值（跳过 MITM）
+//	capture off → form value; capture on + saved → MITM; capture on + unsaved → form value (skips MITM)
 //
-// 第三种不能走 MITM：MITM 的上游只由 SetGlobalProxy 更新，读不到请求体里的新值，
-// 走它只会测出旧代理。viaMITM 供调用方放宽超时。
+// The third type cannot use MITM: the upstream of MITM is only updated by SetGlobalProxy, and the new value in the request body cannot be read.
+// Walking it will only detect the old proxy. viaMITM Allows the caller to relax the timeout.
 func egressTarget(cfg string, capture, pending bool, agentProxy, agentCA string) (addr, ca string, viaMITM bool) {
 	if cfg == "" {
 		return "", "", false
@@ -389,17 +389,17 @@ func egressTarget(cfg string, capture, pending bool, agentProxy, agentCA string)
 	return cfg, "", false
 }
 
-// testEgressProxy 的语义对齐 testWebSearch：地址取自请求体（未保存也能测）、
-// 空 = 测直连、永远返回 200 用 ok 表达结果。
+// Semantic alignment of testEgressProxy testWebSearch: The address is taken from the request body (can be tested even if it is not saved),
+// Empty = test direct connection, always return 200 and use ok to express the result.
 func (s *Server) testEgressProxy(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		GlobalProxy string  `json:"global_proxy"`
-		ProbeURL    *string `json:"probe_url"` // 省略=已保存地址；空串=默认；非空=临时覆盖
+		ProbeURL    *string `json:"probe_url"` // Omitted = saved address; empty string = default; non-empty = temporary overwrite
 		Resume      bool    `json:"resume"`    // manual settings probe may release paused_by_proxy tasks
 	}
-	// 请求体只有一个地址，给个上限，免得被塞大 payload。
+	// The request body has only one address, and an upper limit is provided to avoid being stuffed with a large payload.
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
-	// 空 body 等价于测直连。
+	// An empty body is equivalent to measuring direct connection.
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
 		writeErr(w, 400, err.Error())
 		return
@@ -418,13 +418,13 @@ func (s *Server) testEgressProxy(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 这三个调用决定 agent 到底会走哪条路。
-	capture := s.m.TrafficEnabled() // 流量捕获开关
-	agentProxy := s.m.ProxyAddr()   // agent 实际使用的代理地址
-	agentCA := s.m.ProxyCACert()    // 捕获开时是 MITM 的 CA 路径；关时为空
-	savedProxy := s.m.GlobalProxy() // 已保存的 global_proxy
+	// These three calls determine which path the agent will take.
+	capture := s.m.TrafficEnabled() // Traffic capture switch
+	agentProxy := s.m.ProxyAddr()   // agent the actual proxy address used
+	agentCA := s.m.ProxyCACert()    // MITM's CA path when capture is on; empty when capture is off
+	savedProxy := s.m.GlobalProxy() // saved global_proxy
 
-	// 整体上限 40s：单次 Timeout 只兜一次，不兜总量；前端 fetch 没有超时。
+	// The overall upper limit is 40 seconds: a single Timeout only takes one trip, not the total trip; the front-end fetch does not time out.
 	ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
 	defer cancel()
 	var proxyGuards map[string]proxyReconnectGuard
@@ -436,8 +436,8 @@ func (s *Server) testEgressProxy(w http.ResponseWriter, r *http.Request) {
 	if strings.Contains(configuredProxy, "***") || strings.Contains(configuredProxy, "******") {
 		configuredProxy = s.m.GlobalProxy()
 	}
-	// 表单值 ≠ 已保存值时，② 仍按表单值测，但 agent 走的是已保存值——必须提示。
-	// 归一化再比：尾斜杠不算"未保存"。
+	// When the form value ≠ the saved value, ② is still measured according to the form value, but the agent uses the saved value - a prompt is required.
+	// Normalized comparison: trailing slashes are not counted as "unsaved".
 	pending := normalizeProxy(configuredProxy) != normalizeProxy(savedProxy)
 	rep := egressReport{
 		Capture:    capture,
@@ -447,7 +447,7 @@ func (s *Server) testEgressProxy(w http.ResponseWriter, r *http.Request) {
 
 	rep.Checks = append(rep.Checks, egressCheck{
 		Key:    "direct",
-		Label:  "① 直连 IP（不经过代理）",
+		Label:  "① Direct IP (without proxy)",
 		Result: s.runProxyProbe(ctx, "", "", probes, 10*time.Second),
 	})
 
@@ -455,26 +455,26 @@ func (s *Server) testEgressProxy(w http.ResponseWriter, r *http.Request) {
 		probeAddr, probeCA, viaMITM := egressTarget(configuredProxy, capture, pending, agentProxy, agentCA)
 		timeout := 10 * time.Second
 		if viaMITM {
-			timeout = 15 * time.Second // 多了一跳 TLS 解密 + 重签
+			timeout = 15 * time.Second // One more hop TLS decryption + re-signing
 		}
 		rep.Checks = append(rep.Checks, egressCheck{
 			Key:   "global",
-			Label: "② 经全局代理的出口 IP",
-			// Path 是实际探测地址（经 MITM 时是 8788），排查时看这个。
+			Label: "② Export IP through global proxy",
+			// Path is the actual detection address (8788 when passing MITM), look at this when troubleshooting.
 			Path:   maskSecrets(probeAddr),
 			Result: s.runProxyProbe(ctx, probeAddr, probeCA, probes, timeout),
 		})
 	} else {
-		skipReason := "输入框为空，未配置代理"
+		skipReason := "The input box is empty and no proxy is configured."
 		skipCode := "no_proxy"
 		if savedProxy != "" {
-			// 说"未配置代理"会和 W1（"Agent 仍使用 xxx"）互相否定。
-			skipReason = "输入框为空；已保存的代理仍在生效"
+			// Saying "Agent is not configured" would negate W1 ("Agent still uses xxx").
+			skipReason = "The input box is empty; the saved proxy is still in effect"
 			skipCode = "saved_proxy_active"
 		}
 		rep.Checks = append(rep.Checks, egressCheck{
 			Key:        "global",
-			Label:      "② 经全局代理的出口 IP",
+			Label:      "② Export IP through global proxy",
 			Skipped:    true,
 			SkipReason: skipReason,
 			SkipCode:   skipCode,
@@ -494,12 +494,12 @@ func (s *Server) testEgressProxy(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, rep)
 }
 
-// normalizeProxy 只归一写法，不做校验；空串和解析失败原样返回。
+// normalizeProxy only normalizes the writing method and does not perform verification; empty strings and parsing failures are returned as they are.
 func normalizeProxy(raw string) string {
 	return strings.TrimRight(strings.TrimSpace(raw), "/")
 }
 
-// judgeEgress 以 ② 为准；② 被跳过才看 ①。不能"任一行成功就算成功"。
+// judgeEgress is based on ②; ② is skipped before looking at ①. You cannot "succeed if any one line succeeds."
 func judgeEgress(rep egressReport) bool {
 	for _, c := range rep.Checks {
 		if c.Key == "global" && !c.Skipped {
@@ -514,7 +514,7 @@ func judgeEgress(rep egressReport) bool {
 	return false
 }
 
-// egressWarnings 生成"看数字容易忽略"的提醒。
+// egressWarnings generates "easy to ignore when looking at numbers" reminders.
 func egressWarnings(rep egressReport, pending bool, savedProxy string) []string {
 	var out []string
 	for _, notice := range egressWarningDetails(rep, pending, savedProxy) {
@@ -530,17 +530,17 @@ func egressWarningDetails(rep egressReport, pending bool, savedProxy string) []p
 	}
 	safeSavedProxy := maskSecrets(savedProxy)
 
-	// W1 agent 走的是已保存配置，不说清会被当成"测通了=配好了"。
+	// W1 agent uses the saved configuration. If you don't explain it clearly, it will be regarded as "tested = configured".
 	if pending {
 		switch {
 		case rep.Configured == "":
-			add("pending_direct", map[string]any{"proxy": safeSavedProxy}, "此地址尚未保存，Agent 当前仍使用 "+safeSavedProxy+"。保存后即改为直连。")
+			add("pending_direct", map[string]any{"proxy": safeSavedProxy}, "This address has not been saved and is still used by the Agent "+safeSavedProxy+". After saving, it will be changed to direct connection.")
 		case savedProxy == "":
-			add("pending_proxy", nil, "此地址尚未保存，Agent 当前仍为直连。"+
-				"上方结果对应输入框中的值，保存后生效。")
+			add("pending_proxy", nil, "This address has not been saved and the Agent is still directly connected."+
+				"The above result corresponds to the value in the input box and will take effect after saving.")
 		default:
-			add("pending_change", map[string]any{"proxy": safeSavedProxy}, "此地址尚未保存，Agent 当前仍使用 "+safeSavedProxy+
-				"。上方结果对应输入框中的值，保存后生效。")
+			add("pending_change", map[string]any{"proxy": safeSavedProxy}, "This address has not been saved and is still used by the Agent "+safeSavedProxy+
+				". The above result corresponds to the value in the input box and will take effect after saving.")
 		}
 	}
 
@@ -558,30 +558,30 @@ func egressWarningDetails(rep egressReport, pending bool, savedProxy string) []p
 		}
 	}
 
-	// W2 看已保存值；只在 ② 通过时提示——没通的话"这里通不代表"本身就不成立。
+	// W2 looks at the saved value; it only prompts when ② is passed - if it fails, "it does not mean that it is passed here" itself is not true.
 	if !rep.Capture && proxyOK && strings.HasPrefix(strings.ToLower(savedProxy), "socks5") {
-		add("socks_without_capture", nil, "当前是「关闭捕获 + socks5」：本测试用的是 Go 客户端（一定遵守代理），"+
-			"但 agent 的工具不一定——curl 能走，python urllib 会直接报错。"+
-			"所以这里通不代表工具都能走；要稳定生效请开启流量捕获（由 MITM 亲自拨号）。")
+		add("socks_without_capture", nil, "Currently it is \"turn off capture + socks5\": this test uses the Go client (must comply with the proxy),"+
+			"But the agent's tools are not necessarily - curl can run, but python urllib will directly report an error."+
+			"So it does not mean that the tool can be used; to make it stable and effective, please enable traffic capture (dialed by MITM personally).")
 	}
 
-	// W3 两行相同 → 代理可能没生效，或对端只是透明转发。
+	// The two lines of W3 are the same → The proxy may not be in effect, or the peer is only forwarding transparently.
 	if directIP != "" && proxyIP != "" && directIP == proxyIP {
-		add("same_ip", map[string]any{"ip": directIP}, fmt.Sprintf("直连与代理的出口 IP 相同（%s）：可能代理未生效、只是透明转发，"+
-			"也可能跳板机与本机在同一 NAT 后面（出口本来就相同）。"+
-			"要区分：在「自定义 IP 探测服务」里填一台内网回显服务，看它看到的源 IP 是否变成了跳板机。", directIP))
+		add("same_ip", map[string]any{"ip": directIP}, fmt.Sprintf("The direct connection is the same as the export IP of the proxy (%s): the proxy may not be in effect and is only transparently forwarded."+
+			"It is also possible that the springboard machine and the local machine are behind the same NAT (the exits are originally the same)."+
+			"To distinguish: fill in an intranet echo service in the \"Customized IP detection service\" and see if the source IP it sees has become a springboard.", directIP))
 	}
 
-	// W4 同样看已保存值，否则会和 W1 自相矛盾。
+	// W4 also looks at the saved value, otherwise it will be inconsistent with W1.
 	if rep.Capture && savedProxy == "" {
-		add("capture_direct", nil, "已开启流量捕获，但全局代理为空：捕获只负责记录，出口仍是直连。")
+		add("capture_direct", nil, "Traffic capture has been enabled, but the global proxy is empty: the capture is only responsible for recording, and the exit is still directly connected.")
 	}
 
-	// W5 容器里的 127.0.0.1 指容器自己，连不到宿主机上的代理。
+	// 127.0.0.1 in the W5 container refers to the container itself and cannot connect to the agent on the host.
 	if isLoopbackProxy(rep.Configured) {
-		add("loopback_proxy", nil, "代理地址是回环地址（127.0.0.1 / localhost）。"+
-			"如果 ARTEX 跑在容器里，这里的 127.0.0.1 指容器自身，连不到宿主机上的代理；"+
-			"请改用宿主机的可达 IP（如 http://192.168.x.x:端口）。")
+		add("loopback_proxy", nil, "The proxy address is the loopback address (127.0.0.1/localhost)."+
+			"If ARTEX runs in a container, 127.0.0.1 here refers to the container itself and cannot connect to the agent on the host;"+
+			"Please use the host's reachable IP instead (such as http://192.168.x.x:port).")
 	}
 
 	return out

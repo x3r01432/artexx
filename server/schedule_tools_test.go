@@ -13,7 +13,7 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 func TestChatMentionScheduleParsing(t *testing.T) {
-	refs, err := parseChatMentions("请修改 @[计划任务#3 夜间扫描] 和 @[schedule#3 重复] 以及 @[schedule#9 应急复测] 和 @[计划#12 周末巡检]")
+	refs, err := parseChatMentions("Please modify @[scheduled task #3 night scan] and @[schedule#3 repeat] and @[schedule#9 emergency retest] and @[plan #12 weekend inspection]")
 	if err != nil {
 		t.Fatalf("parseChatMentions error: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestChatScheduleToolsAndServerClock(t *testing.T) {
 
 	// 1. Create schedule from chat tool with proxy_mode=pool.
 	createTool := s.toolCreateTaskSchedule()
-	in := fmt.Sprintf(`{"name":"工作日夜间扫描","schedule_type":"weekly","weekdays":[1,2,3,4,5],"start_time":"18:00","end_time":"23:00","task_ids":[%q],"proxy_mode":"pool"}`, task.ID)
+	in := fmt.Sprintf(`{"name":"weekday night scan","schedule_type":"weekly","weekdays":[1,2,3,4,5],"start_time":"18:00","end_time":"23:00","task_ids":[%q],"proxy_mode":"pool"}`, task.ID)
 	res, err := createTool.Call(context.Background(), json.RawMessage(in), nil)
 	if err != nil || res.IsError {
 		t.Fatalf("create_task_schedule failed: err=%v res=%+v", err, res)
@@ -111,7 +111,7 @@ func TestChatScheduleToolsAndServerClock(t *testing.T) {
 	}
 	updText := ""
 	// 2b. Search schedule mentions via DB and compose @[schedule#ID] snapshot.
-	page, err := pg.SearchChatMentionsPage(context.Background(), "schedule", "工作日", "")
+	page, err := pg.SearchChatMentionsPage(context.Background(), "schedule", "working day", "")
 	if err != nil {
 		t.Fatalf("SearchChatMentionsPage(schedule): %v", err)
 	}
@@ -127,18 +127,18 @@ func TestChatScheduleToolsAndServerClock(t *testing.T) {
 	if !foundMention {
 		t.Fatalf("expected schedule #%d in SearchChatMentionsPage results, got %+v", schedID, page.Items)
 	}
-	injected, err := composeChatMentionMessage(pg, fmt.Sprintf("把 @[schedule#%d 工作日夜间扫描] 改成 23:45 结束", schedID))
+	injected, err := composeChatMentionMessage(pg, fmt.Sprintf("Change @[schedule#%d weekday night scan] to end at 23:45", schedID))
 	if err != nil {
 		t.Fatalf("composeChatMentionMessage(schedule): %v", err)
 	}
-	if !strings.Contains(injected, "工作日夜间扫描") || !strings.Contains(injected, `"proxy_mode":"pool"`) || !strings.Contains(injected, `"server_time"`) {
+	if !strings.Contains(injected, "Weekday night scan") || !strings.Contains(injected, `"proxy_mode":"pool"`) || !strings.Contains(injected, `"server_time"`) {
 		t.Fatalf("unexpected injected schedule snapshot: %s", injected)
 	}
 
 	for _, b := range updRes.Content {
 		updText += b.Text
 	}
-	if !strings.Contains(updText, "23:45") || !strings.Contains(updText, "工作日夜间扫描") {
+	if !strings.Contains(updText, "23:45") || !strings.Contains(updText, "Weekday night scan") {
 		t.Fatalf("unexpected update_task_schedule output: %s", updText)
 	}
 
@@ -152,7 +152,7 @@ func TestChatScheduleToolsAndServerClock(t *testing.T) {
 	for _, b := range listRes.Content {
 		listText += b.Text
 	}
-	if !strings.Contains(listText, `"server_time"`) || !strings.Contains(listText, "工作日夜间扫描") {
+	if !strings.Contains(listText, `"server_time"`) || !strings.Contains(listText, "Weekday night scan") {
 		t.Fatalf("unexpected list_task_schedules output: %s", listText)
 	}
 
@@ -163,7 +163,7 @@ func TestChatScheduleToolsAndServerClock(t *testing.T) {
 		t.Fatalf("delete_task_schedule failed: err=%v res=%+v", err, delRes)
 	}
 	// Verify deleted schedule mention returns a clean input error.
-	if _, err := composeChatMentionMessage(pg, fmt.Sprintf("查看 @[schedule#%d 已删]", schedID)); err == nil {
+	if _, err := composeChatMentionMessage(pg, fmt.Sprintf("View @[schedule#%d deleted]", schedID)); err == nil {
 		t.Fatalf("expected error for deleted schedule mention")
 	}
 }

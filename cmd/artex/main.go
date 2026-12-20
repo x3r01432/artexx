@@ -39,8 +39,8 @@ const banner = `
 // printBanner writes the startup banner + version/runtime info to stdout.
 func printBanner(addr string) {
 	fmt.Print(banner)
-	fmt.Println("  AI 自主渗透测试系统")
-	fmt.Printf("  版本 %s  ·  %s/%s  ·  %s  ·  监听 %s\n\n",
+	fmt.Println("  AI autonomous penetration testing system")
+	fmt.Printf("  Version %s · %s/%s · %s · Monitor %s\n\n",
 		version, runtime.GOOS, runtime.GOARCH, runtime.Version(), addr)
 }
 
@@ -93,19 +93,19 @@ func run() int {
 		cfgPath = abs
 	}
 	if _, e := os.Stat(cfgPath); e == nil {
-		log.Printf("[config] 配置文件: %s", cfgPath)
+		log.Printf("[config] Configuration file: %s", cfgPath)
 	} else {
-		log.Printf("[config] 配置文件: %s (不存在 — 将仅尝试环境变量 ARTEX_PG_DSN)", cfgPath)
+		log.Printf("[config] Configuration file: %s (does not exist - only environment variable ARTEX_PG_DSN will be tried)", cfgPath)
 	}
 
-	// 页面「恢复备份」暂存的数据必须在任何组件打开数据目录与数据库之前装好。
+	// The data temporarily stored in the "Restore Backup" page must be installed before any component opens the data directory and database.
 	skillDir := config.SkillDir()
 	if abs, err := filepath.Abs(skillDir); err == nil {
 		skillDir = abs
 	}
 	restoreResult, err := server.ApplyPendingRestore(*dataDir, skillDir)
 	if err != nil {
-		log.Printf("[backup] 恢复文件替换未完成，终止本次启动等待重试：%v", err)
+		log.Printf("[backup] Recovery file replacement is not completed, terminate this startup and wait for retry: %v", err)
 		return 1
 	}
 	server.SetBootRestoreResult(restoreResult)
@@ -127,8 +127,8 @@ func run() int {
 	settle := time.AfterFunc(selfupdate.SettleDelay, selfupdate.Settle)
 	defer settle.Stop()
 
-	log.Printf("[config] skill 目录: %s", skillDir)
-	log.Printf("[config] 工具资源限制: %s", toolguard.FromEnv().Summary())
+	log.Printf("[config] skill directory: %s", skillDir)
+	log.Printf("[config] Tool resource limit: %s", toolguard.FromEnv().Summary())
 	srv := server.New(ctx, mgr, skillDir, *dataDir, config.BaseDir())
 	defer srv.Close()
 	httpSrv := &http.Server{

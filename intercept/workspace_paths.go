@@ -123,10 +123,10 @@ func (f *scriptFS) containerRel(name string) (string, bool) {
 func (f *scriptFS) resolve(name string) (string, error) {
 	rel, ok := f.containerRel(name)
 	if !ok {
-		return "", &fs.PathError{Op: "stat", Path: name, Err: fmt.Errorf("沙箱容器路径不在工作区 %s 映射范围内，无法读取实际执行文件", f.containerRoot)}
+		return "", &fs.PathError{Op: "stat", Path: name, Err: fmt.Errorf("The sandbox container path is not within the workspace %s mapping range and the actual execution file cannot be read.", f.containerRoot)}
 	}
 	if f.rootErr != nil {
-		return "", &fs.PathError{Op: "stat", Path: name, Err: fmt.Errorf("沙箱工作区宿主目录不可用：%w", f.rootErr)}
+		return "", &fs.PathError{Op: "stat", Path: name, Err: fmt.Errorf("The sandbox workspace host directory is unavailable: %w", f.rootErr)}
 	}
 	return filepath.FromSlash(rel), nil
 }
@@ -161,10 +161,10 @@ func (f *scriptFS) readScript(name string) ([]byte, error) {
 		return nil, relabelPathError(err, name)
 	}
 	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("不是普通文件")
+		return nil, fmt.Errorf("Not an ordinary file")
 	}
 	if info.Size() > maxReviewScriptBytes {
-		return nil, fmt.Errorf("脚本超过完整快照限制（1 MiB）")
+		return nil, fmt.Errorf("Script exceeds full snapshot limit (1 MiB)")
 	}
 	file, err := f.root.Open(rel)
 	if err != nil {
@@ -173,7 +173,7 @@ func (f *scriptFS) readScript(name string) ([]byte, error) {
 	defer file.Close()
 	// Re-check the opened file: the path may have been swapped after Stat.
 	if opened, err := file.Stat(); err != nil || !opened.Mode().IsRegular() {
-		return nil, fmt.Errorf("不是普通文件")
+		return nil, fmt.Errorf("Not an ordinary file")
 	}
 	return io.ReadAll(io.LimitReader(file, maxReviewScriptBytes+1))
 }
