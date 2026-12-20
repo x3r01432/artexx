@@ -16,10 +16,10 @@ func TestSeedIntentAsksForAFirstStep(t *testing.T) {
 	if strings.HasPrefix(got, "Complete mission objectives") {
 		t.Fatalf("seed intent still asks to complete the whole objective: %q", got)
 	}
-	if !strings.Contains(got, "Start reconnaissance") {
+	if !strings.Contains(got, "reconnaissance") {
 		t.Fatalf("seed intent does not name the first step: %q", got)
 	}
-	if !strings.Contains(got, "Don’t try to accomplish the entire goal in this step") {
+	if !strings.Contains(got, "accomplish your entire goal in this step") {
 		t.Fatalf("seed intent does not bound the step: %q", got)
 	}
 	if !strings.Contains(got, "market.example.net") {

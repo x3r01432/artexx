@@ -21,6 +21,7 @@ func TestTaskTemplateHTTPCRUD(t *testing.T) {
 	}
 	defer m.Close()
 	s := New(context.Background(), m, t.TempDir(), t.TempDir(), t.TempDir())
+	defer stopTestServerRuntimes(s)
 	h := s.Handler()
 	token, err := signJWT(s.jwtKey)
 	if err != nil {
@@ -63,7 +64,7 @@ func TestTaskTemplateHTTPCRUD(t *testing.T) {
 		t.Fatalf("patch status=%d body=%v", code, updated)
 	}
 	code, _ = do(http.MethodPatch, fmt.Sprintf("/api/task-templates/%d", id), map[string]any{
-		"goal": strings.Repeat("boundary", db.MaxTaskTemplateTextRunes+1),
+		"goal": strings.Repeat("b", db.MaxTaskTemplateTextRunes+1),
 	})
 	if code != http.StatusBadRequest {
 		t.Fatalf("overlong patch status=%d, want %d", code, http.StatusBadRequest)
@@ -91,6 +92,7 @@ func TestConversationPatchReturnsPinState(t *testing.T) {
 	}
 	defer m.Close()
 	s := New(context.Background(), m, t.TempDir(), t.TempDir(), t.TempDir())
+	defer stopTestServerRuntimes(s)
 	conversation, err := m.pg.CreateConversation("mainagent", "pin through http", nil)
 	if err != nil {
 		t.Fatal(err)

@@ -50,7 +50,7 @@ export function formatProxyRouteSummary(
   isEn: boolean,
   proxyPool?: ProxyPoolEntry[],
 ): string {
-  const L = (zh: string, en: string) => (isEn ? en : zh);
+  const L = (zh: string, en: string) => en;
   const mode = normalizeProxyMode(route?.mode);
   const eff = (route?.effective_proxy ?? "").trim();
   const effLabel = !eff || eff === "direct" ? L("direct connection", "Direct") : eff;
@@ -90,7 +90,7 @@ export function ProxyRouteFields({
   idPrefix?: string;
 }) {
   const { isEn } = useLiveTranslation();
-  const L = (zh: string, en: string) => (isEn ? en : zh);
+  const L = (zh: string, en: string) => en;
 
   const enabledPoolEntries = React.useMemo(() => proxyPool.filter((p) => p.enabled), [proxyPool]);
   const poolSelection = value.proxy_pool_id ? value.proxy_pool_id : "__custom__";
@@ -200,7 +200,7 @@ export function ContainerProxyControlSection({
   onSaved?: () => void;
 }) {
   const { isEn, liveT } = useLiveTranslation();
-  const L = (zh: string, en: string) => (isEn ? en : zh);
+  const L = (zh: string, en: string) => en;
 
   const [loading, setLoading] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -336,7 +336,7 @@ export function TaskProxyPopoverControl({
   onUpdated?: () => void;
 }) {
   const { isEn } = useLiveTranslation();
-  const L = (zh: string, en: string) => (isEn ? en : zh);
+  const L = (zh: string, en: string) => en;
   const [open, setOpen] = React.useState(false);
 
   const mode = normalizeProxyMode(proxyRoute?.mode);

@@ -70,8 +70,8 @@ func TestValidatePassword(t *testing.T) {
 		{"empty", "", true},
 		{"seven", "1234567", true},
 		{"eight bits", "12345678", false},
-		{"Eight Chinese characters are counted by the number of characters rather than the number of bytes", "password password password password", false},
-		{"Three Chinese characters are enough for 9 bytes but only 3 characters", "Strong password", true},
+		{"Eight non-ASCII characters are counted by the number of characters rather than the number of bytes", "\u5bc6\u7801\u5bc6\u7801\u5bc6\u7801\u5bc6\u7801", false},
+		{"Three non-ASCII characters are enough for 9 bytes but only 3 characters", "\u5bc6\u7801\u5f3a", true},
 		{"72 bytes", strings.Repeat("a", 72), false},
 		{"73 bytes exceeds bcrypt limit", strings.Repeat("a", 73), true},
 	} {

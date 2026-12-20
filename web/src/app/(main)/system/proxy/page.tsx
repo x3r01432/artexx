@@ -43,7 +43,7 @@ import { useEgressIp } from "../../_components/egress-ip-banner";
 import { ContainerRoutesTab } from "./_components/container-routes-tab";
 export default function ProxyEgressPage() {
   const { t, isEn, locale } = useLiveTranslation();
-  const L = (zh: string, en: string) => (isEn ? en : zh);
+  const L = (zh: string, en: string) => en;
 
   const [loaded, setLoaded] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);

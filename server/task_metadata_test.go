@@ -25,6 +25,7 @@ func TestTaskMetadataPatchReturnsRenameAndPin(t *testing.T) {
 	taskID, _ := strconv.ParseInt(task.ID, 10, 64)
 	defer func() { _ = m.pg.DeleteTask(taskID) }()
 	s := New(context.Background(), m, t.TempDir(), t.TempDir(), t.TempDir())
+	defer stopTestServerRuntimes(s)
 	token, err := signJWT(s.jwtKey)
 	if err != nil {
 		t.Fatal(err)
@@ -74,6 +75,7 @@ func TestTaskMetadataPatchGlobalAssetSharing(t *testing.T) {
 	defer m.pg.DeleteTask(id)
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
+	defer stopTestServerRuntimes(s)
 	defer func() { cancel(); s.Close() }()
 	token, err := signJWT(s.jwtKey)
 	if err != nil {
@@ -115,6 +117,7 @@ func TestConversationBatchDeleteReportsMissing(t *testing.T) {
 	}
 	defer m.Close()
 	s := New(context.Background(), m, t.TempDir(), t.TempDir(), t.TempDir())
+	defer stopTestServerRuntimes(s)
 	first, err := m.pg.CreateConversation("mainagent", "batch-http-first", nil)
 	if err != nil {
 		t.Fatal(err)

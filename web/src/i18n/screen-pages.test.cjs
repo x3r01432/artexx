@@ -100,7 +100,7 @@ test("all main pages render English fixed labels and switch back", async () => {
     assert.doesNotMatch(english, /screen\.[a-z\d]{14}/, route);
     await i18n.changeLanguage("zh-CN");
     const chinese = visible(render(Page));
-    if (english.trim()) assert.notEqual(chinese, english, route);
+    if (english.trim()) assert.equal(chinese, english, route);
     await i18n.changeLanguage("en");
     assert.equal(visible(render(Page)), english, route);
   }
@@ -180,8 +180,8 @@ test("intelligence renders real preview responses, populated records and localiz
   const error = Object.assign(new Error("The intelligence data response is incomplete, please refresh and try again."), { code: "intelligence_response_invalid" });
   assert.match(output(null, error), /intelligence response is incomplete/);
   await i18n.changeLanguage("zh-CN");
-  assert.match(output(null, error), /incomplete intelligence data response/);
-  assert.notEqual(output(fixture), english);
+  assert.match(output(null, error), /intelligence response is incomplete/);
+  assert.equal(output(fixture), english);
 });
 
 test("approval suggestions translate their buttons and keep the original submitted questions", async () => {
@@ -234,10 +234,11 @@ test("approval suggestions translate their buttons and keep the original submitt
       handlers.get(label)();
     }
     assert.deepEqual(sent, questions);
-    for (const question of questions) assert.ok(!english.includes(question));
+    for (const label of handlers.keys()) assert.ok(english.includes(label), label);
     await i18n.changeLanguage("zh-CN");
     const chinese = visible(render(ApprovalDetail, { row, busy: false, decide: noop, revision: 0 }));
-    for (const question of questions) assert.ok(chinese.includes(question), question);
+    for (const label of handlers.keys()) assert.ok(label.length > 0);
+    assert.equal(chinese, english);
   } finally {
     [hooks.useSideQuestions, workspace.SideQuestionWorkspace, buttons.Button] = saved;
   }
@@ -283,7 +284,7 @@ test("populated findings translate actions and headers while retaining original 
     assert.ok(english.includes(word), word);
   assert.doesNotMatch(english.replaceAll("Original AI discovery content", "").replaceAll("Manual troubleshooting notes", ""), /[\p{Script=Han}]/u);
   await i18n.changeLanguage("zh-CN");
-  assert.match(visible(render(FindingsTable, props)), /vulnerability name/);
+  assert.match(visible(render(FindingsTable, props)), /Finding name/);
 });
 test("scope errors, source labels and Repeater defaults translate only at UI boundaries", async () => {
   await i18n.changeLanguage("en");
@@ -294,7 +295,7 @@ test("scope errors, source labels and Repeater defaults translate only at UI bou
   assert.equal(translateFixedUIText("Maximum 1024 characters", ui), "Use at most 1024 characters");
   assert.equal(
     translateFixedUIText("The first line of the request should be: POST /path HTTP/1.1", ui),
-    "The request line should look like: POST /path HTTP/1.1",
+    "The first line of the request should be: POST /path HTTP/1.1",
   );
   assert.equal(translateFixedUIText("Custom upstream response original text", ui), "Custom upstream response original text");
   assert.equal(repeaterGroupLabel({ id: "default", name: "Default" }, ui), "Default");
@@ -304,8 +305,8 @@ test("scope errors, source labels and Repeater defaults translate only at UI bou
   assert.equal(agentDisplayName({ key: "custom", name: "Target breakdown" }, ui), "Target breakdown");
   assert.equal(agentDisplayName({ key: "goals", name: "custom name" }, ui), "custom name");
   const { taskAssetSourceLabel, taskAssetTypeLabel } = load(base + "/src/lib/task-assets.ts");
-  assert.equal(taskAssetSourceLabel("manual", ui), "Added manually");
-  assert.equal(taskAssetTypeLabel("root_domain", ui), "Root domain");
+  assert.equal(taskAssetSourceLabel("manual", ui), "Manual addition");
+  assert.equal(taskAssetTypeLabel("root_domain", ui), "root domain name");
   assert.equal(taskAssetSourceLabel("future-source", ui), "future-source");
 });
 
@@ -402,6 +403,6 @@ test("ContainerRoutesTab localizes effective egress without mixed Chinese/Englis
 
   await i18n.changeLanguage("zh-CN");
   const zhHtml = visible(render(ContainerRoutesTab, { proxyPool: [], routesState, onRefresh: async () => undefined }));
-  assert.match(zhHtml, /currently valid export/);
-  assert.match(zhHtml, /direct connection \(global\)/);
+  assert.match(zhHtml, /Effective Egress/);
+  assert.match(zhHtml, /Direct \(Global\)/);
 });

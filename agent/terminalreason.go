@@ -143,7 +143,7 @@ func terminalText(ctx context.Context, term *harness.Terminal, tr *runTrace) (st
 		b.WriteString("\n\n")
 	}
 	if term.Turns > 0 {
-		fmt.Fprintf(&b, "- **Executed**: %d wheel model round \n", term.Turns)
+		fmt.Fprintf(&b, "- **Executed**: %d model rounds \n", term.Turns)
 	}
 	if !tr.startedAt.IsZero() {
 		fmt.Fprintf(&b, "- **This operation takes time**: %s\n", roundDur(time.Since(tr.startedAt)))
@@ -161,7 +161,7 @@ func terminalText(ctx context.Context, term *harness.Terminal, tr *runTrace) (st
 		fmt.Fprintf(&b, "- **The tool being executed at the time of interruption**: `%s` (%s was already running, **Execution was interrupted and did not complete normally**) \n\n ```json\n %s\n ```\n",
 			tr.name, roundDur(time.Since(tr.at)), firstLine(tr.input, 300))
 	} else {
-		fmt.Fprintf(&b, "- **Last tool before interruption**: `%s` (returned normally) \n", tr.name)
+		fmt.Fprintf(&b, "- **Last tool before interruption**: `%s` (has returned normally)\n", tr.name)
 	}
 	return sum, b.String()
 }
@@ -186,7 +186,7 @@ func terminalReasonHint(reason harness.TerminalReason) string {
 func progressSuffix(term *harness.Terminal, tr *runTrace) string {
 	var parts []string
 	if term.Turns > 0 {
-		parts = append(parts, fmt.Sprintf("%d wheel", term.Turns))
+		parts = append(parts, fmt.Sprintf("%d rounds", term.Turns))
 	}
 	if !tr.startedAt.IsZero() {
 		parts = append(parts, roundDur(time.Since(tr.startedAt)))

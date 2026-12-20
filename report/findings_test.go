@@ -20,7 +20,7 @@ func TestFindingFilenameValidUTF8AndZipFlag(t *testing.T) {
 			finding: &db.DBFinding{
 				ID:       101,
 				Severity: "high",
-				Name:     strings.Repeat("loopholes", 30),
+				Name:     strings.Repeat("\u03bb\u03bf", 30),
 			},
 		},
 		{
@@ -28,7 +28,7 @@ func TestFindingFilenameValidUTF8AndZipFlag(t *testing.T) {
 			finding: &db.DBFinding{
 				ID:       102,
 				Severity: "critical",
-				Name:     "a" + strings.Repeat("Inject", 30),
+				Name:     "a" + strings.Repeat("\u03b9\u03bd", 30),
 			},
 		},
 		{
@@ -36,7 +36,7 @@ func TestFindingFilenameValidUTF8AndZipFlag(t *testing.T) {
 			finding: &db.DBFinding{
 				ID:       103,
 				Severity: "medium",
-				Name:     "ab" + strings.Repeat("ultra vires", 30),
+				Name:     "ab" + strings.Repeat("\u03c5\u03c0", 30),
 			},
 		},
 		{
@@ -45,7 +45,7 @@ func TestFindingFilenameValidUTF8AndZipFlag(t *testing.T) {
 				ID:           104,
 				ExportCaseID: 12,
 				Severity:     "high",
-				Name:         "Unauthorized access to the backend management interface and arbitrary file reading vulnerability" + strings.Repeat("Detailed description", 15),
+				Name:         "\u03b2ackend admin unauthorized access" + strings.Repeat("\u03b4etail", 15),
 			},
 		},
 	}

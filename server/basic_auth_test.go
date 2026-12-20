@@ -229,7 +229,7 @@ func TestBasicAuthGate(t *testing.T) {
 	if w.Code != 204 {
 		t.Fatal("must default to disabled")
 	}
-	w = saveBasicAuthForTest(s, `{"enabled":true,"username":"entry","password":"password:test-pass"}`)
+	w = saveBasicAuthForTest(s, `{"enabled":true,"username":"entry","password":"\u5bc6\u7801:test-pass"}`)
 	if w.Code != 200 {
 		t.Fatalf("enable: %s", w.Body.String())
 	}
@@ -252,7 +252,7 @@ func TestBasicAuthGate(t *testing.T) {
 		{name: "auth API challenge", path: "/api/auth/status", want: 401},
 		{name: "check challenge", path: "/api/basic-auth/check", want: 401},
 		{name: "health challenge", path: "/api/health", want: 401},
-		{name: "health credentials", path: "/api/health", user: "entry", pass: "Password:test-pass", want: 204},
+		{name: "health credentials", path: "/api/health", user: "entry", pass: "\u5bc6\u7801:test-pass", want: 204},
 		{name: "health gate cookie", path: "/api/health", cookie: cookie, want: 204},
 		{name: "health prefix not exempt", path: "/api/health/anything", want: 401},
 		{name: "internal gateway policy exempt", path: "/api/internal/gateway/policy", want: 204},
@@ -260,8 +260,8 @@ func TestBasicAuthGate(t *testing.T) {
 		{name: "internal path traversal not exempt", path: "/api/internal/../tasks", want: 401},
 		{name: "internal prefix without slash not exempt", path: "/api/internal", want: 401},
 		{name: "wrong password", path: "/login", user: "entry", pass: "wrong", want: 401},
-		{name: "wrong user", path: "/login", user: "wrong", pass: "Password:test-pass", want: 401},
-		{name: "correct Unicode credentials", path: "/login", user: "entry", pass: "Password:test-pass", want: 204},
+		{name: "wrong user", path: "/login", user: "wrong", pass: "\u5bc6\u7801:test-pass", want: 401},
+		{name: "correct Unicode credentials", path: "/login", user: "entry", pass: "\u5bc6\u7801:test-pass", want: 204},
 		{name: "gate cookie and bearer", path: "/api/tasks", cookie: cookie, bearer: adminJWT, want: 204},
 		{name: "admin JWT cannot bypass gate", path: "/api/tasks", bearer: adminJWT, want: 401},
 		{name: "tampered cookie", path: "/login", cookie: &http.Cookie{Name: basicAuthCookie, Value: cookie.Value + "x"}, want: 401},

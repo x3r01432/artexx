@@ -93,7 +93,7 @@ func TestSideBudgetCountsContentNotJSONCharacters(t *testing.T) {
 		t.Fatal("snapshot mutated")
 	}
 	baseline := EstimateInputTokens(llm.CompletionRequest{Messages: []llm.Message{llm.UserText("x")}})
-	if EstimateInputTokens(llm.CompletionRequest{Messages: []llm.Message{llm.UserText("x")}, System: []string{strings.Repeat("in", 3000)}, Tools: fixture().Tools}) <= baseline+3000 {
+	if EstimateInputTokens(llm.CompletionRequest{Messages: []llm.Message{llm.UserText("x")}, System: []string{strings.Repeat("\u4e2d", 3000)}, Tools: fixture().Tools}) <= baseline+3000 {
 		t.Fatal("system/schema/CJK omitted")
 	}
 }
@@ -363,7 +363,7 @@ func TestSideSummaryRecoveryHonorsCancellationAndSharedCallCap(t *testing.T) {
 			if mode == "cancel" && !errors.Is(err, context.Canceled) {
 				t.Fatalf("cancellation lost: %v", err)
 			}
-			if mode == "call-cap" && !strings.Contains(err.Error(), "Processing limit") {
+			if mode == "call-cap" && !strings.Contains(err.Error(), "reached the upper limit") {
 				t.Fatalf("call cap lost: %v", err)
 			}
 		})
@@ -428,7 +428,7 @@ func TestSideOverflowWithoutReductionDoesNotRepeatAnswer(t *testing.T) {
 	}}
 	snapshot := Snapshot{Request: llm.CompletionRequest{MaxTokens: 128, Messages: []llm.Message{llm.UserText("tiny")}}}
 	out, _, err := (SideQuestionService{p}).Respond(t.Context(), snapshot, "question", Replay{}, ContextOptions{}, nil)
-	if err == nil || !strings.Contains(err.Error(), "failed to reduce further") || answers != 1 || summaries != 1 || out.Usage.InputTokens != 8 {
+	if err == nil || !strings.Contains(err.Error(), "failed to further reduce") || answers != 1 || summaries != 1 || out.Usage.InputTokens != 8 {
 		t.Fatalf("no-progress recovery: %d %d %+v %v", answers, summaries, out, err)
 	}
 }

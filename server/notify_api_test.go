@@ -241,7 +241,7 @@ func TestNotifyEndToEndRealtimeDelivery(t *testing.T) {
 		t.Fatalf("1 message should be sent, actual %d", hook.count())
 	}
 	text := markdownText(t, hook.last(t))
-	for _, want := range []string{"SQL injection", "high risk", "Summary"} {
+	for _, want := range []string{"SQL injection", "High risk", "Summary"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("Message text is missing %q:\n%s", want, text)
 		}
@@ -349,8 +349,8 @@ func TestNotifyChannelAPICreateValidation(t *testing.T) {
 	}{
 		{"Illegal type", map[string]any{"name": "x", "kind": "nope", "config": map[string]any{}}, "Invalid channel type"},
 		{"Missing name", map[string]any{"kind": notify.KindDingTalk, "config": map[string]any{"webhook": "https://e.com/h"}}, "Missing channel name"},
-		{"Missing webhook", map[string]any{"name": "x", "kind": notify.KindDingTalk, "config": map[string]any{}}, "Webhook"},
-		{"The webhook protocol is illegal", map[string]any{"name": "x", "kind": notify.KindDingTalk, "config": map[string]any{"webhook": "file:///etc/passwd"}}, "Webhook address is invalid"},
+		{"Missing webhook", map[string]any{"name": "x", "kind": notify.KindDingTalk, "config": map[string]any{}}, "webhook"},
+		{"The webhook protocol is illegal", map[string]any{"name": "x", "kind": notify.KindDingTalk, "config": map[string]any{"webhook": "file:///etc/passwd"}}, "Invalid webhook address"},
 		{"Illegal mode", map[string]any{"name": "x", "kind": notify.KindDingTalk, "mode": "sometimes", "config": map[string]any{"webhook": "https://e.com/h"}}, "Push mode is invalid"},
 	}
 	for _, tc := range cases {
@@ -427,7 +427,7 @@ func TestNotifyDigestBatchesMultipleFindingsIntoOneMessage(t *testing.T) {
 		t.Fatalf("Three messages should be summarized into one message, but %d messages were actually sent.", got)
 	}
 	text := markdownText(t, hook.last(t))
-	if !strings.Contains(text, "near") || !strings.Contains(text, "3 vulnerabilities") {
+	if !strings.Contains(text, "last") || !strings.Contains(text, "3 new vulnerabilities") {
 		t.Fatalf("Summary message missing number/time window copy: \n%s", text)
 	}
 	for i := 1; i <= 3; i++ {
@@ -488,7 +488,7 @@ func TestNotifyStatusChangeDelivery(t *testing.T) {
 	found := false
 	for i := 0; i < hook.count(); i++ {
 		text := markdownText(t, hook.body(t, i))
-		if strings.Contains(text, "status change") && strings.Contains(text, "Fixed") {
+		if strings.Contains(text, "Status change") && strings.Contains(text, "Fixed") {
 			found = true
 		}
 	}
@@ -776,7 +776,7 @@ func TestNotifyDigestSegmentsAndDefersRemainder(t *testing.T) {
 		t.Fatalf("The number of entries does not match: sent=%d pending=%d total=%d (neither delivered nor pending = lost)", sent, pending, total)
 	}
 	// The text of the message must truthfully state how many messages are not included in this article.
-	if text := markdownText(t, hook.last(t)); !strings.Contains(text, "The rest") {
+	if text := markdownText(t, hook.last(t)); !strings.Contains(text, "remaining") {
 		t.Fatalf("The message should indicate that there are entries not included in this article: \n%.400s", text)
 	}
 

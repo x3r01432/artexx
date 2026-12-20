@@ -350,7 +350,7 @@ func TestNormalizeMCPAccessConfig(t *testing.T) {
 			t.Errorf("%q accepted", bad)
 		}
 	}
-	if _, _, err := normalizeMCPAccessConfig(mcpAccessConfig{TrustedProxies: []string{"bad"}}); err == nil || !strings.Contains(err.Error(), "trusted proxy") {
+	if _, _, err := normalizeMCPAccessConfig(mcpAccessConfig{TrustedProxies: []string{"bad"}}); err == nil || !strings.Contains(err.Error(), "Trusted proxy") {
 		t.Fatalf("proxy error=%v", err)
 	}
 	tooMany := make([]string, 0, maxMCPAccessEntries+1)
@@ -627,7 +627,7 @@ func TestMCPServerPostgresEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("spawn child: %v", err)
 	}
-	if _, err := spawn(full, map[string]any{"goal": "third task"}); err == nil || !strings.Contains(err.Error(), "hourly") {
+	if _, err := spawn(full, map[string]any{"goal": "third task"}); err == nil || !strings.Contains(err.Error(), "per hour") {
 		t.Fatalf("hourly quota not enforced: %v", err)
 	}
 	if _, err := spawn(full, map[string]any{"goal": "x", "company_ids": []int64{999999999}}); err == nil {
@@ -724,7 +724,7 @@ func TestMCPServerPostgresEndToEnd(t *testing.T) {
 	if _, err := spawn(scoped, map[string]any{"goal": "Test https://" + inScope, "company_ids": []int64{allowedID}}); err != nil {
 		t.Fatalf("restricted spawn in scope: %v", err)
 	}
-	if _, err := spawn(scoped, map[string]any{"goal": "Test https://" + inScope, "company_ids": []int64{allowedID}}); err == nil || !strings.Contains(err.Error(), "not over yet") {
+	if _, err := spawn(scoped, map[string]any{"goal": "Test https://" + inScope, "company_ids": []int64{allowedID}}); err == nil || !strings.Contains(err.Error(), "have not yet been completed") {
 		t.Fatalf("active-task quota not enforced: %v", err)
 	}
 

@@ -1176,11 +1176,11 @@ ALTER TABLE intercept_pending ADD COLUMN IF NOT EXISTS reason TEXT NOT NULL DEFA
 ALTER TABLE intercept_pending ADD COLUMN IF NOT EXISTS audit JSONB;
 ALTER TABLE intercept_pending ADD COLUMN IF NOT EXISTS decision_source TEXT NOT NULL DEFAULT '';
 UPDATE intercept_pending SET decision_source=CASE WHEN rule_id IS NOT NULL THEN 'rule'
- WHEN reason LIKE '[Model]%' THEN 'model' ELSE 'unknown' END WHERE decision_source='';
+ WHEN reason LIKE '[model]%' OR reason LIKE '[Model]%' THEN 'model' ELSE 'unknown' END WHERE decision_source='';
 -- The initial source of the approval request may be rules/models, but it is ultimately allowed or denied by the user; the final source of manual judgment is retained.
 UPDATE intercept_pending SET decision_source='manual'
  WHERE decision_source <> 'manual'
-   AND (audit->>'decision_reason' LIKE 'Manual allowed %' OR audit->>'decision_reason' LIKE 'Manual rejection%');
+   AND (audit->>'decision_reason' LIKE 'Manually allowed%' OR audit->>'decision_reason' LIKE 'Manual refusal%');
 
 -- =====================================================================
 -- L. Vulnerability discovery persistence

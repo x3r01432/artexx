@@ -100,7 +100,7 @@ func TestTemplateCanOnlyProduceJSON(t *testing.T) {
 	if err == nil || !IsPermanent(err) {
 		t.Fatalf("Rendering non-JSON should fail permanently and get %v", err)
 	}
-	if !strings.Contains(err.Error(), "Legal JSON") {
+	if !strings.Contains(err.Error(), "legal JSON") {
 		t.Errorf("The error message should indicate a JSON problem, get %v", err)
 	}
 }

@@ -37,6 +37,7 @@ func TestEgressProbeSettingsPersistence(t *testing.T) {
 	dir := t.TempDir()
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, dir, dir, dir)
+	defer stopTestServerRuntimes(s)
 	defer func() {
 		cancel()
 		s.Close()

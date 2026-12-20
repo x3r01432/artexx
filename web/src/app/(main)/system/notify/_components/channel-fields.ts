@@ -182,7 +182,7 @@ export function parseIDs(text: string): number[] {
 // parseKeywords parses a line/comma-separated list of keywords (the vulnerability type name may contain spaces, so cut by line or comma).
 export function parseKeywords(text: string): string[] {
   return text
- .split(/[\n,, ]+/)
+ .split(/[\n,;]+/)
     .map((s) => s.trim())
     .filter(Boolean);
 }

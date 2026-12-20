@@ -305,7 +305,7 @@ export function MonthSwimlaneView({
   onAction: (id: number, type: "pause" | "resume" | "run") => Promise<void>;
 }) {
   const { t: translate, i18n, isEn } = useLiveTranslation();
-  const { statusText, timezoneLabel, windowLabel } = scheduleDisplay(translate, i18n.resolvedLanguage ?? "zh-CN");
+  const { statusText, timezoneLabel, windowLabel } = scheduleDisplay(translate, i18n.resolvedLanguage ?? "en");
   const [sortMode, setSortMode] = React.useState<MonthLaneSortMode>("time");
   const [showInactive, setShowInactive] = React.useState(false);
   const [expandedCard, setExpandedCard] = React.useState<ExpandedLaneCardState | null>(null);

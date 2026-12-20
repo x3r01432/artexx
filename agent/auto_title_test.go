@@ -47,7 +47,7 @@ func TestGenerateAutoTitleCleansResponse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != "Organize project settings" {
+	if got != "Organizing Project Settings" {
 		t.Fatalf("nested quote/prefix cleanup: got %q", got)
 	}
 }

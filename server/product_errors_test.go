@@ -28,7 +28,7 @@ func TestPasswordValidationCodes(t *testing.T) {
 		password, code, param string
 		value                 int
 	}{
-		{"short password", "password_too_short", "min", 8},
+		{"short", "password_too_short", "min", 8},
 		{"This is a password that exceeds the maximum limit of 72 bytes. This is a password that exceeds the maximum limit of 72 bytes.", "password_too_long", "max", 72},
 	} {
 		if validatePassword(item.password) == "" {

@@ -297,15 +297,15 @@ func TestEgressWarnings(t *testing.T) {
 		{"W2 ② Don’t mention it when there is no connection", egressReport{Capture: false, Configured: "socks5://1.2.3.4:1080", Checks: proxyDown},
 			false, "socks5://1.2.3.4:1080", "", "python urllib"},
 		{"W3 two lines of IP are the same", egressReport{Configured: "http://1.2.3.4:8080", Checks: sameIP},
-			false, "", "Exit IP is the same", ""},
+			false, "", "same as the export IP", ""},
 		{"W3 does not false positive: IP is different", egressReport{Configured: "http://1.2.3.4:8080", Checks: okChecks},
-			false, "", "", "Exit IP is the same"},
+			false, "", "", "same as the export IP"},
 		{"W4 Capture On + No Agent", egressReport{Capture: true, Configured: ""},
-			false, "", "direct connection", ""},
+			false, "", "directly connected", ""},
 		{"W4 does not give false positives: it has been saved and there is an agent", egressReport{Capture: true, Configured: ""},
 			true, "http://1.2.3.4:8080", "", "Global agent is empty"},
 		{"W1 form value not saved", egressReport{Capture: false, Configured: "socks5://1.2.3.4:1080"},
-			true, "", "Not saved yet", ""},
+			true, "", "has not been saved", ""},
 		{"W5 loopback 127.0.0.1", egressReport{Configured: "http://127.0.0.1:7897"},
 			false, "", "loopback address", ""},
 		{"W5 loopback localhost", egressReport{Configured: "socks5://localhost:1080"},
@@ -444,14 +444,14 @@ func TestValidateProbeURL(t *testing.T) {
 	}
 
 	bad := map[string]string{
-		"ftp://example.com/":             "Only supports http/https",
-		"file:///etc/passwd":             "Only supports http/https",
-		"/relative/path":                 "Only supports http/https",
-		"http:///nohost":                 "Missing hostname",
-		"http://127.0.0.1:8080/":         "Deny access to this machine",
-		"http://localhost:8080/":         "Deny access to this machine",
-		"http://169.254.169.254/latest/": "Deny access to this machine",
-		"http://[::1]:8080/":             "Deny access to this machine",
+		"ftp://example.com/":             "only supports http/https",
+		"file:///etc/passwd":             "only supports http/https",
+		"/relative/path":                 "only supports http/https",
+		"http:///nohost":                 "missing hostname",
+		"http://127.0.0.1:8080/":         "local/link-local address",
+		"http://localhost:8080/":         "local/link-local address",
+		"http://169.254.169.254/latest/": "local/link-local address",
+		"http://[::1]:8080/":             "local/link-local address",
 	}
 	for raw, want := range bad {
 		_, err := validateProbeURL(raw)
@@ -490,7 +490,7 @@ func TestProbeCheckRedirect(t *testing.T) {
 	redirector := httptest.NewServer(http.RedirectHandler(target.URL, http.StatusFound))
 	defer redirector.Close()
 	_, err := (&http.Client{CheckRedirect: probeCheckRedirect}).Get(redirector.URL)
-	if err == nil || !strings.Contains(err.Error(), "Deny cross-host redirects") {
+	if err == nil || !strings.Contains(err.Error(), "cross-host redirection") {
 		t.Fatalf("httptest cross-host should fail with 302, getting %v", err)
 	}
 }
@@ -506,7 +506,7 @@ func TestProbeEgressBlocksLoopback(t *testing.T) {
 	if res.OK {
 		t.Fatalf("Connection to 127.0.0.1 should fail, actual %+v", res)
 	}
-	if len(res.Probes) != 1 || !strings.Contains(res.Probes[0].Error, "Deny access to this machine") {
+	if len(res.Probes) != 1 || !strings.Contains(res.Probes[0].Error, "local/link-local address") {
 		t.Fatalf("The error should indicate that the local address was rejected, the actual address is %+v", res.Probes)
 	}
 	if strings.Contains(res.Probes[0].Error, repeaterAllowLocalEnv) {

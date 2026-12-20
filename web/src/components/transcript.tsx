@@ -138,11 +138,11 @@ function ActivityTime({ ts }: { ts: string }) {
   return (
     <time
       dateTime={date.toISOString()}
-      title={date.toLocaleString(i18n.resolvedLanguage)}
+      title={date.toLocaleString("en")}
       className="text-[10px] text-muted-foreground tabular-nums"
       suppressHydrationWarning
     >
-      {date.toLocaleString(i18n.resolvedLanguage, {
+      {date.toLocaleString("en", {
         month: "2-digit",
         day: "2-digit",
         hour: "2-digit",

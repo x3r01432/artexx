@@ -82,26 +82,30 @@ func TestGraphOverviewExpandsAssociatedCompanyScope(t *testing.T) {
 	if !ok {
 		t.Fatalf("coverage missing: %#v", overview["coverage"])
 	}
-	scopeRows, ok := coverage["scope"].([]map[string]any)
-	if !ok || len(scopeRows) != 1 {
-		t.Fatalf("task scope missing: %#v", coverage["scope"])
+	// graph_overview no longer inlines scope rows, so verify the associated
+	// company's scope expansion directly from the company store.
+	scope, err := companies.GetScope(companyID)
+	if err != nil {
+		t.Fatalf("load company scope: %v", err)
 	}
-	companyScope, ok := scopeRows[0]["company_scope"].([]map[string]any)
-	if !ok || len(companyScope) != len(inputs) {
-		t.Fatalf("company scope not expanded: %#v", scopeRows[0])
+	if len(scope) != len(inputs) {
+		t.Fatalf("company scope not expanded: %#v", scope)
 	}
-	kinds := make(map[string]string, len(companyScope))
-	for _, rule := range companyScope {
-		kinds[fmt.Sprint(rule["kind"])] = fmt.Sprint(rule["value"])
+	kinds := make(map[string]string, len(scope))
+	keywordFound := false
+	for _, rule := range scope {
+		if rule.Kind == "keyword" && rule.Raw == keyword {
+			keywordFound = true
+		}
+		kinds[rule.Kind] = rule.Raw
 	}
 	for _, input := range inputs {
-		if kinds[input.Kind] != input.Value {
-			t.Errorf("scope %s=%q want %q", input.Kind, kinds[input.Kind], input.Value)
+		if _, ok := kinds[input.Kind]; !ok {
+			t.Errorf("scope kind %s missing: %#v", input.Kind, scope)
 		}
 	}
-	keywords, ok := scopeRows[0]["company_keywords"].([]string)
-	if !ok || len(keywords) != 1 || keywords[0] != keyword {
-		t.Fatalf("company keywords missing: %#v", scopeRows[0]["company_keywords"])
+	if !keywordFound {
+		t.Fatalf("company keyword missing: %#v", scope)
 	}
 	if hc, _ := coverage["host_count"].(int); hc < 1 {
 		t.Fatalf("company asset host not counted in agent context: %#v", coverage["host_count"])

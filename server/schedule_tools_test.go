@@ -13,7 +13,7 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 func TestChatMentionScheduleParsing(t *testing.T) {
-	refs, err := parseChatMentions("Please modify @[scheduled task #3 night scan] and @[schedule#3 repeat] and @[schedule#9 emergency retest] and @[plan #12 weekend inspection]")
+	refs, err := parseChatMentions("Please modify @[scheduled task#3 night scan] and @[schedule#3 repeat] and @[schedule#9 emergency retest] and @[plan#12 weekend inspection]")
 	if err != nil {
 		t.Fatalf("parseChatMentions error: %v", err)
 	}
@@ -111,7 +111,7 @@ func TestChatScheduleToolsAndServerClock(t *testing.T) {
 	}
 	updText := ""
 	// 2b. Search schedule mentions via DB and compose @[schedule#ID] snapshot.
-	page, err := pg.SearchChatMentionsPage(context.Background(), "schedule", "working day", "")
+	page, err := pg.SearchChatMentionsPage(context.Background(), "schedule", "weekday", "")
 	if err != nil {
 		t.Fatalf("SearchChatMentionsPage(schedule): %v", err)
 	}
@@ -131,14 +131,14 @@ func TestChatScheduleToolsAndServerClock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("composeChatMentionMessage(schedule): %v", err)
 	}
-	if !strings.Contains(injected, "Weekday night scan") || !strings.Contains(injected, `"proxy_mode":"pool"`) || !strings.Contains(injected, `"server_time"`) {
+	if !strings.Contains(injected, "weekday night scan") || !strings.Contains(injected, `"proxy_mode":"pool"`) || !strings.Contains(injected, `"server_time"`) {
 		t.Fatalf("unexpected injected schedule snapshot: %s", injected)
 	}
 
 	for _, b := range updRes.Content {
 		updText += b.Text
 	}
-	if !strings.Contains(updText, "23:45") || !strings.Contains(updText, "Weekday night scan") {
+	if !strings.Contains(updText, "23:45") || !strings.Contains(updText, "weekday night scan") {
 		t.Fatalf("unexpected update_task_schedule output: %s", updText)
 	}
 
@@ -152,7 +152,7 @@ func TestChatScheduleToolsAndServerClock(t *testing.T) {
 	for _, b := range listRes.Content {
 		listText += b.Text
 	}
-	if !strings.Contains(listText, `"server_time"`) || !strings.Contains(listText, "Weekday night scan") {
+	if !strings.Contains(listText, `"server_time"`) || !strings.Contains(listText, "weekday night scan") {
 		t.Fatalf("unexpected list_task_schedules output: %s", listText)
 	}
 

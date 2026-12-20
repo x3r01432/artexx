@@ -88,7 +88,7 @@ func TestDingTalkFallsBackToMarkdownForBatch(t *testing.T) {
 			t.Fatalf("The summary message should be sent to markdown and get %v", body["msgtype"])
 		}
 		md, _ := body["markdown"].(map[string]any)
-		if !strings.Contains(md["text"].(string), "nearly 30 minutes") {
+		if !strings.Contains(strings.ToLower(md["text"].(string)), "last 30 minutes") {
 			t.Errorf("The summary text is missing a time window: %v", md["text"])
 		}
 	})
@@ -251,7 +251,7 @@ func TestWebhookDefaultTemplateProducesValidJSON(t *testing.T) {
 	// This is the meaning of the default template: when there are quotation marks and line breaks in the title, any simple
 	// Writing `"title": "{{.Title}}"` will produce illegal JSON. {{json .}} won’t.
 	srv := capturePost(t, `{"ok":true}`, func(t *testing.T, body map[string]any, _ *http.Request) {
-		if body["title"] != `[🟠 High risk] "SQL injection" risk at login` {
+		if body["title"] != `[🟠 High risk] Login "SQL injection" risk` {
 			t.Errorf("Title not restored correctly: %v", body["title"])
 		}
 		items, _ := body["items"].([]any)
@@ -280,14 +280,14 @@ func TestWebhookCustomTemplateAndHeaders(t *testing.T) {
 		if body["msg"] != "3 items" {
 			t.Errorf("Custom template rendering error: %v", body["msg"])
 		}
-		if body["first"] != "Vulnerability 1" {
+		if body["first"] != "loopholes1" {
 			t.Errorf("Range extraction error: %v", body["first"])
 		}
 	})
 	cfg := map[string]any{
 		"url":           srv.URL,
 		"headers":       map[string]any{"X-Token": "s3cret"},
-		"body_template": `{"msg": {{json (printf "%d strip" .Count)}}, "first": {{json (index .Items 0).Name}}}`,
+		"body_template": `{"msg": {{json (printf "%d items" .Count)}}, "first": {{json (index .Items 0).Name}}}`,
 	}
 	if _, err := (webhookChannel{}).Send(context.Background(), cfg, batchMsg(3)); err != nil {
 		t.Fatalf("Delivery failed: %v", err)
@@ -408,14 +408,14 @@ func TestChannelValidateReportsMissingFields(t *testing.T) {
 		cfg    map[string]any
 		substr string
 	}{
-		{KindDingTalk, map[string]any{}, "Webhook"},
-		{KindFeishu, map[string]any{}, "Webhook"},
-		{KindWeCom, map[string]any{}, "Webhook"},
+		{KindDingTalk, map[string]any{}, "webhook"},
+		{KindFeishu, map[string]any{}, "webhook"},
+		{KindWeCom, map[string]any{}, "webhook"},
 		{KindTelegram, map[string]any{}, "Bot Token"},
 		{KindTelegram, map[string]any{"bot_token": "t"}, "Chat ID"},
 		{KindEmail, map[string]any{}, "SMTP"},
 		{KindEmail, map[string]any{"host": "h"}, "port"},
-		{KindEmail, map[string]any{"host": "h", "port": 587, "from": "f"}, "Recipient"},
+		{KindEmail, map[string]any{"host": "h", "port": 587, "from": "f"}, "recipient"},
 	}
 	for _, tc := range cases {
 		ch, ok := Get(tc.kind)

@@ -130,7 +130,7 @@ func markdownBody(m Message, maxBytes int) (string, int) {
 func markdownBatchIntro(m Message, items []Item, total int) string {
 	var b strings.Builder
 	if m.WindowMinutes > 0 {
-		fmt.Fprintf(&b, "**%d new vulnerabilities have been added in the last %d minutes**", m.WindowMinutes, total)
+		fmt.Fprintf(&b, "**%d new vulnerabilities have been added in the last %d minutes**", total, m.WindowMinutes)
 	} else {
 		fmt.Fprintf(&b, "**Added %d vulnerabilities**", total)
 	}

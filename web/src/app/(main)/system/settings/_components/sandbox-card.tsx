@@ -49,7 +49,7 @@ function ownerHref(c: SandboxContainerInfo): string | null {
 
 export function SandboxCard() {
   const { isEn } = useLiveTranslation();
-  const L = (zh: string, en: string) => (isEn ? en : zh);
+  const L = (zh: string, en: string) => en;
 
   const [status, setStatus] = React.useState<SandboxGlobalStatus | null>(null);
   const [loading, setLoading] = React.useState(false);

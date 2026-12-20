@@ -19,11 +19,11 @@ import (
 )
 
 func TestChatMentionParsing(t *testing.T) {
-	refs, err := parseChatMentions("Analysis @[Vulnerability #12 Same name] and @[Interface #34 GET /api] @[Vulnerability #12 Duplicate] user@example.com @Vulnerability")
+	refs, err := parseChatMentions("Analysis @[Vulnerability#12 Same name] and @[Interface#34 GET /api] @[Vulnerability#12 Duplicate] user@example.com @Vulnerability")
 	if err != nil || len(refs) != 2 || refs[0].Kind != "finding" || refs[1].ID != 34 {
 		t.Fatalf("refs=%+v err=%v", refs, err)
 	}
-	for _, msg := range []string{"@[Vulnerability#0]", "@[Bug #9999999999999999999999999]"} {
+	for _, msg := range []string{"@[Vulnerability#0]", "@[Vulnerability#9999999999999999999999999]"} {
 		if _, err := parseChatMentions(msg); err == nil {
 			t.Fatalf("accepted %q", msg)
 		}
@@ -170,14 +170,14 @@ func TestChatMentionWorkerReceivesServerDetails(t *testing.T) {
 	if node.State != "paused" || len(items) != 0 {
 		t.Fatal("invalid reference started worker or persisted a turn")
 	}
-	message := fmt.Sprintf("Please check @[Vulnerability #%d Test]", fid)
+	message := fmt.Sprintf("Please check @[Vulnerability#%d Test]", fid)
 	if w := send(message); w.Code != 200 {
 		t.Fatalf("send: %d %s", w.Code, w.Body)
 	}
 	select {
 	case req := <-requests:
 		blob, _ := json.Marshal(req.Messages)
-		if !strings.Contains(string(blob), "worker-hidden-proof") || !strings.Contains(string(blob), "Record snapshot referenced by user") {
+		if !strings.Contains(string(blob), "worker-hidden-proof") || !strings.Contains(string(blob), "Record Snapshot Referenced by User") {
 			t.Fatalf("worker missing reference details: %s", blob)
 		}
 	case <-time.After(5 * time.Second):
@@ -213,7 +213,7 @@ func TestChatMentionBoundedJSON(t *testing.T) {
 		items[i] = long
 	}
 	v := boundChatMentionValue(map[string]any{"report": long, "scope": items}).(map[string]any)
-	if !strings.Contains(v["report"].(string), "Truncated") || len(v["scope"].([]any)) != 101 {
+	if !strings.Contains(v["report"].(string), "truncated") || len(v["scope"].([]any)) != 101 {
 		t.Fatal("missing truncation markers")
 	}
 	encoded, err := json.Marshal(v)
@@ -270,7 +270,7 @@ func TestChatMentionCatalogAndContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Full report content", "Latest summary", "original proof", "mention.example", "Citing testing companies", "Parameters and extended information"} {
+	for _, want := range []string{"Full report content", "Latest summary", "original proof", "mention.example", "mention-test-company", "Parameters and extended information"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("context missing %s", want)
 		}
@@ -304,7 +304,7 @@ func TestChatMentionConversationReceivesServerDetails(t *testing.T) {
 	s, fid := newRetestServer(t)
 	setRetestProvider(s, retestProvider{complete: func(_ context.Context, req llm.CompletionRequest) (llm.Message, string, llm.Usage, error) {
 		blob, _ := json.Marshal(req.Messages)
-		if !strings.Contains(string(blob), "original proof") || !strings.Contains(string(blob), "Record snapshot referenced by user") {
+		if !strings.Contains(string(blob), "original proof") || !strings.Contains(string(blob), "Record Snapshot Referenced by User") {
 			t.Errorf("model did not receive resolved evidence: %s", blob)
 		}
 		return llm.Message{Role: llm.RoleAssistant, Content: []llm.ContentBlock{llm.TextBlock("Reference read")}}, "end_turn", llm.Usage{}, nil

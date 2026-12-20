@@ -75,7 +75,7 @@ export function SessionSandboxControl({
   running: boolean;
 }) {
   const { isEn } = useLiveTranslation();
-  const L = (zh: string, en: string) => (isEn ? en : zh);
+  const L = (zh: string, en: string) => en;
 
   const scope = sandboxScope === "task" ? "task" : "session";
   const ownerID = sandboxOwnerId ?? `conv-${conversationId}`;

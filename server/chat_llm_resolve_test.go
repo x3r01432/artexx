@@ -19,6 +19,7 @@ func TestChatUnavailableReasonDistinguishesStates(t *testing.T) {
 	defer m.Close()
 	td := t.TempDir()
 	s := New(context.Background(), m, td, td, td)
+	defer stopTestServerRuntimes(s)
 
 	// Start from a clean profile table; other tests in the shared DB may have left rows.
 	existing, _ := m.pg.ListProfiles()
@@ -30,7 +31,7 @@ func TestChatUnavailableReasonDistinguishesStates(t *testing.T) {
 		_ = m.pg.DeleteProfile(p.ID)
 	}
 
-	if reason := s.chatUnavailableReason(); !strings.Contains(reason, "Not configured yet") {
+	if reason := s.chatUnavailableReason(); !strings.Contains(reason, "not been configured yet") {
 		t.Fatalf("no-profile reason=%q, want has not been configured yet", reason)
 	}
 
@@ -44,7 +45,7 @@ func TestChatUnavailableReasonDistinguishesStates(t *testing.T) {
 	})
 
 	// Profile exists but is not activated.
-	if reason := s.chatUnavailableReason(); !strings.Contains(reason, "None activated") {
+	if reason := s.chatUnavailableReason(); !strings.Contains(reason, "no LLM configuration activated") {
 		t.Fatalf("inactive reason=%q, want is not activated", reason)
 	}
 
@@ -52,7 +53,7 @@ func TestChatUnavailableReasonDistinguishesStates(t *testing.T) {
 	if err := m.pg.SetActiveProfile(id); err != nil {
 		t.Fatal(err)
 	}
-	if reason := s.chatUnavailableReason(); strings.Contains(reason, "Not configured yet") || strings.Contains(reason, "None activated") {
+	if reason := s.chatUnavailableReason(); strings.Contains(reason, "not been configured yet") || strings.Contains(reason, "no LLM configuration activated") {
 		t.Fatalf("active reason=%q should not report missing/inactive", reason)
 	}
 }
@@ -69,6 +70,7 @@ func TestResolveChatAgentHonoursConversationProfile(t *testing.T) {
 	defer m.Close()
 	td := t.TempDir()
 	s := New(context.Background(), m, td, td, td)
+	defer stopTestServerRuntimes(s)
 
 	// Force the global fallback to nil so a non-nil result can ONLY come from the
 	// conversation's own profile — this is exactly the situation the user hit

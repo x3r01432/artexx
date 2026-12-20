@@ -21,7 +21,7 @@ func TestRenderSystemOverrideAndFallback(t *testing.T) {
 		}
 		return "", false
 	}
-	if got := renderSystem("planner", "DEFAULT", PlannerVars{Goal: "Take the X", Scope: "*.x.com"}); got != "Goal: Capture X Scope: *.x.com" {
+	if got := renderSystem("planner", "DEFAULT", PlannerVars{Goal: "Take the X", Scope: "*.x.com"}); got != "Target: Take the X Range: *.x.com" {
 		t.Fatalf("override render: %q", got)
 	}
 
@@ -35,7 +35,7 @@ func TestRenderSystemOverrideAndFallback(t *testing.T) {
 	// [C] (Intermediate Product Output Protocol) is ALWAYS appended — editing the body can't drop it.
 	PromptOverride = func(k string) (string, bool) { return "PLANNER {{.Goal}}", true }
 	got := plannerSystem("Take the X", "/data", "/data")
-	if !strings.HasPrefix(got, "PLANNER takes X") {
+	if !strings.HasPrefix(got, "PLANNER Take the X") {
 		t.Fatalf("plannerSystem body not honored: %q", got)
 	}
 	if !strings.Contains(got, "Intermediate product output protocol") || !strings.Contains(got, "/data") {
@@ -48,7 +48,7 @@ func TestRenderSystemOverrideAndFallback(t *testing.T) {
 	// block is gated on the CA (arg 2), NOT on ProxyAddr — a global egress proxy
 	// with capture off routes traffic but records nothing.
 	PromptOverride = func(k string) (string, bool) {
-		return "{{if .ProxyAddr}} agent {{.ProxyAddr}}{{else}} manual {{end}}", true
+		return "{{if .ProxyAddr}}Go to proxy {{.ProxyAddr}}{{else}}Manual{{end}}", true
 	}
 	recording := workerSystem("127.0.0.1:8080", "/ca.pem", "/data", "/data", 0)
 	if !strings.HasPrefix(recording, "Go to proxy 127.0.0.1:8080") {

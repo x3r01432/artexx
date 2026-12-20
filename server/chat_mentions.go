@@ -19,7 +19,7 @@ const maxChatMentions = 10
 
 // The visible token survives drafts, uploads, retries and conversation history.
 // Labels are only for display: the server trusts only the type and numeric ID.
-var chatMentionPattern = regexp.MustCompile(`@\[(schedule|task|finding|asset|company|endpoint|ip|app|root_domain|subdomain|service|Scheduled task|Schedule|Task|Vulnerability|Asset|Enterprise|Interface|IP|Application|Domain name|Subdomain|Service)#([0-9]+)(?: [^\]\r\n]*)?\]`)
+var chatMentionPattern = regexp.MustCompile(`(?i)@\[(schedule|plan|task|finding|asset|company|endpoint|ip|app|root_domain|subdomain|service|Scheduled task|Schedule|Task|Vulnerability|Asset|Enterprise|Interface|IP|Application|Domain name|Subdomain|Service)#([0-9]+)(?: [^\]\r\n]*)?\]`)
 var chatMentionKinds = map[string]string{
 	"Task": "task", "Scheduled task": "schedule", "Scheduled tasks": "schedule", "Schedule": "schedule", "plan": "schedule",
 	"Vulnerability": "finding", "loopholes": "finding", "Asset": "asset", "assets": "asset", "Enterprise": "company", "enterprise": "company",
@@ -47,7 +47,15 @@ func parseChatMentions(message string) ([]chatMentionRef, error) {
 		if err != nil || id <= 0 {
 			return nil, &chatMentionInputError{"Invalid reference ID, please select again"}
 		}
-		kind := chatMentionKinds[m[1]]
+		kind, ok := chatMentionKinds[m[1]]
+		if !ok {
+			for label, k := range chatMentionKinds {
+				if strings.EqualFold(label, m[1]) {
+					kind = k
+					break
+				}
+			}
+		}
 		key := kind + ":" + strconv.FormatInt(id, 10)
 		if seen[key] {
 			continue

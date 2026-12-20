@@ -192,7 +192,7 @@ const STATUS_BUCKETS = ["2xx", "3xx", "4xx", "5xx"];
 export function TrafficHistory({ taskId }: { taskId?: string }) {
   const { ui, liveUI } = useUITranslation();
   const { isEn } = useLiveTranslation();
-  const L = (zh: string, en: string) => (isEn ? en : zh);
+  const L = (zh: string, en: string) => en;
   const [protocolTab, setProtocolTab] = React.useState<"http" | "flows" | "dns">("http");
 
   const taskScoped = Boolean(taskId);
@@ -258,7 +258,7 @@ export function TrafficHistory({ taskId }: { taskId?: string }) {
         const updated = await api.updateGatewaySettings({ store_error_traffic: checked });
         setStoreErrorTraffic(Boolean(updated.store_error_traffic));
         setTraffic((cur) => (cur ? { ...cur, store_error_traffic: Boolean(updated.store_error_traffic) } : cur));
-        const enabledMsg = isEn ? "Error traffic storage enabled" : "Error traffic storage has been enabled (connection failure/DNS errors will be logged)";
+        const enabledMsg = "Error traffic storage enabled";
         const disabledMsg = isEn
           ? "Error traffic storage disabled"
           : "Error traffic storage has been turned off (only normal, transparent transmission and interception traffic is stored by default)";

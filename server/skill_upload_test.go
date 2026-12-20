@@ -18,11 +18,11 @@ import (
 )
 
 func TestValidSkillName(t *testing.T) {
-	ok := []string{"web-recon", "a", "nuclei2", "Chinese skills", "port scan -x", "Japaneseスキル"}
+	ok := []string{"web-recon", "a", "nuclei2", "\u4e2d\u6587\u6280\u80fd", "\u7aef\u53e3\u626b\u63cf-x", "\u65e5\u672c\u8a9e\u30b9\u30ad\u30eb"}
 	bad := []string{
-		"", "Web-Recon", "-lead", "trail-", "dou--ble", "has space", "Chinese skills",
-		"dot.name", "a/b", `a\b`, "..", ".", "Chinese/Skills", "sk\x00ill", "Chinese",
-		strings.Repeat("a", 65), "1abc", "Chinese skills!",
+		"", "Web-Recon", "-lead", "trail-", "dou--ble", "has space", "\u4e2d\u6587 \u6280\u80fd",
+		"dot.name", "a/b", `a\b`, "..", ".", "\u4e2d\u6587/\u6280\u80fd", "sk\x00ill", "\u4e2d\u202e\u6587",
+		strings.Repeat("a", 65), "1abc", "\u4e2d\u6587\u6280\u80fd!",
 	}
 	for _, n := range ok {
 		if !validSkillName(n) {
@@ -40,10 +40,10 @@ func TestSkillRelPath(t *testing.T) {
 	ok := map[string]string{
 		"SKILL.md":           "SKILL.md",
 		"scripts/run.py":     "scripts/run.py",
-		"Reference/Chinese description.md":         "Reference/Chinese description.md",
+		"\u53c2\u8003/\u4e2d\u6587\u8bf4\u660e.md":         "\u53c2\u8003/\u4e2d\u6587\u8bf4\u660e.md",
 		"references/a b.txt": "references/a b.txt",
 		"./SKILL.md":         "SKILL.md",
-		"assets/image-1_v2.png": "assets/image-1_v2.png",
+		"assets/\u56fe\u7247-1_v2.png": "assets/\u56fe\u7247-1_v2.png",
 	}
 	for in, want := range ok {
 		got, msg := skillRelPath(in)
@@ -53,7 +53,7 @@ func TestSkillRelPath(t *testing.T) {
 	}
 	bad := []string{
 		"", "../etc/passwd", "a/../../b", "/abs/path", "a//b", `..\..\x`,
-		"%2e%2e/x", "a\x00b", "Chinese name.md", "Chinese.md", "a#b.md", "a?b.md",
+		"%2e%2e/x", "a\x00b", "\u4e2d\u6587\u00a0\u540d.md", "\u4e2d\u202e\u6587.md", "a#b.md", "a?b.md",
 		"a:b.md", string([]byte{0xd6, 0xd0}) + ".md", // Naked GBK bytes: illegal UTF-8
 		strings.Repeat("a", maxSkillPathLen+1),
 	}
@@ -153,26 +153,26 @@ func uploadZip(t *testing.T, skillDir string, filename string, data []byte) (*ht
 	return rr, out
 }
 
-const zhSkillMD = "---\nname: Chinese skill \ndescription: test \n ---\n text \n"
+const zhSkillMD = "---\nname: \u4e2d\u6587\u6280\u80fd\ndescription: \u6d4b\u8bd5\n---\n\u6b63\u6587\n"
 
 // A zstd-compressed archive (WinZip's optional compression method) used to blow up with
 // "zip: unsupported compression"; it now installs like any Deflate archive.
 func TestUploadSkillZstdAndChineseNames(t *testing.T) {
 	dir := t.TempDir()
 	data := buildZip(t,
-		zipFile{name: "Chinese Skills/SKILL.md", body: zhSkillMD, method: zipMethodZstd},
-		zipFile{name: "Chinese Skills/Reference/Instructions Document.md", body: "Reference", method: zipMethodZstd},
-		zipFile{name: "Chinese skills/scripts/run.py", body: "print(1)", method: zip.Deflate},
+		zipFile{name: "\u4e2d\u6587\u6280\u80fd/SKILL.md", body: zhSkillMD, method: zipMethodZstd},
+		zipFile{name: "\u4e2d\u6587\u6280\u80fd/\u53c2\u8003/\u8bf4\u660e \u6587\u6863.md", body: "\u53c2\u8003", method: zipMethodZstd},
+		zipFile{name: "\u4e2d\u6587\u6280\u80fd/scripts/run.py", body: "print(1)", method: zip.Deflate},
 	)
-	rr, out := uploadZip(t, dir, "Chinese skills.zip", data)
+	rr, out := uploadZip(t, dir, "\u4e2d\u6587\u6280\u80fd.zip", data)
 	if rr.Code != 201 {
 		t.Fatalf("status = %d, body = %s", rr.Code, rr.Body)
 	}
-	if out["name"] != "Chinese skills" {
-		t.Fatalf("name = %v, want Chinese skills", out["name"])
+	if out["name"] != "\u4e2d\u6587\u6280\u80fd" {
+		t.Fatalf("name = %v, want \u4e2d\u6587\u6280\u80fd", out["name"])
 	}
-	for _, rel := range []string{"SKILL.md", "Reference/Instructions Documentation.md", "scripts/run.py"} {
-		if _, err := os.Stat(filepath.Join(dir, "Chinese skills", rel)); err != nil {
+	for _, rel := range []string{"SKILL.md", "\u53c2\u8003/\u8bf4\u660e \u6587\u6863.md", "scripts/run.py"} {
+		if _, err := os.Stat(filepath.Join(dir, "\u4e2d\u6587\u6280\u80fd", rel)); err != nil {
 			t.Errorf("missing extracted file %q: %v", rel, err)
 		}
 	}
@@ -190,17 +190,17 @@ func TestUploadSkillGBKNames(t *testing.T) {
 	}
 	dir := t.TempDir()
 	data := buildZip(t,
-		zipFile{name: gbk("Chinese Skills/SKILL.md"), body: zhSkillMD, method: zip.Deflate, nonUTF8: true},
-		zipFile{name: gbk("Chinese skills/reference materials.md"), body: "content", method: zip.Deflate, nonUTF8: true},
+		zipFile{name: gbk("\u4e2d\u6587\u6280\u80fd/SKILL.md"), body: zhSkillMD, method: zip.Deflate, nonUTF8: true},
+		zipFile{name: gbk("\u4e2d\u6587\u6280\u80fd/\u53c2\u8003\u8d44\u6599.md"), body: "\u5185\u5bb9", method: zip.Deflate, nonUTF8: true},
 	)
 	rr, out := uploadZip(t, dir, "skill.zip", data)
 	if rr.Code != 201 {
 		t.Fatalf("status = %d, body = %s", rr.Code, rr.Body)
 	}
-	if out["name"] != "Chinese skills" {
-		t.Fatalf("name = %v, want Chinese skills", out["name"])
+	if out["name"] != "\u4e2d\u6587\u6280\u80fd" {
+		t.Fatalf("name = %v, want \u4e2d\u6587\u6280\u80fd", out["name"])
 	}
-	if _, err := os.Stat(filepath.Join(dir, "Chinese skills", "References.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "\u4e2d\u6587\u6280\u80fd", "\u53c2\u8003\u8d44\u6599.md")); err != nil {
 		t.Errorf("GBK-named entry not extracted: %v", err)
 	}
 }
@@ -216,7 +216,7 @@ func TestUploadSkillUnsupportedMethod(t *testing.T) {
 		t.Fatalf("status = %d, want 400 (body %s)", rr.Code, rr.Body)
 	}
 	msg, _ := out["error"].(string)
-	if !strings.Contains(msg, "Deflate64") || !strings.Contains(msg, "Unsupported compression method") {
+	if !strings.Contains(msg, "Deflate64") || !strings.Contains(strings.ToLower(msg), "unsupported compression method") {
 		t.Fatalf("error = %q, want a Chinese message naming Deflate64", msg)
 	}
 }
@@ -237,7 +237,7 @@ func TestUploadSkillEncrypted(t *testing.T) {
 	if rr.Code != 400 {
 		t.Fatalf("status = %d, want 400 (body %s)", rr.Code, rr.Body)
 	}
-	if msg, _ := out["error"].(string); !strings.Contains(msg, "Encrypted") {
+	if msg, _ := out["error"].(string); !strings.Contains(strings.ToLower(msg), "encrypted") {
 		t.Fatalf("error = %q, want encryption hint", msg)
 	}
 }
@@ -262,8 +262,8 @@ func TestUploadSkillRejectsTraversal(t *testing.T) {
 }
 
 func TestSkillNameFromFrontmatterQuoted(t *testing.T) {
-	got := skillNameFromFrontmatter([]byte("---\nname: \"Chinese skills\"\ndescription: x\n---\n"))
-	if got != "Chinese skills" {
+	got := skillNameFromFrontmatter([]byte("---\nname: \"\u4e2d\u6587\u6280\u80fd\"\ndescription: x\n---\n"))
+	if got != "\u4e2d\u6587\u6280\u80fd" {
 		t.Fatalf("name = %q, want Chinese skills", got)
 	}
 }

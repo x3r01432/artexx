@@ -43,6 +43,7 @@ func TestRemarksRoundTripPreservesExecutionState(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
+	defer stopTestServerRuntimes(s)
 	token, err := signJWT(s.jwtKey)
 	if err != nil {
 		t.Fatal(err)
@@ -166,7 +167,7 @@ func TestRemarksRoundTripPreservesExecutionState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if renamed.Name != "Name change within the industry" || renamed.Remark != note || renamed.Status != original.Status || renamed.Enabled != original.Enabled || renamed.LastWindowKey != original.LastWindowKey || renamed.LastError != original.LastError || !renamed.LastTransitionAt.Equal(*original.LastTransitionAt) || len(renamed.TaskIDs) != 1 || renamed.TaskIDs[0] != taskID {
+	if renamed.Name != "Inline name change" || renamed.Remark != note || renamed.Status != original.Status || renamed.Enabled != original.Enabled || renamed.LastWindowKey != original.LastWindowKey || renamed.LastError != original.LastError || !renamed.LastTransitionAt.Equal(*original.LastTransitionAt) || len(renamed.TaskIDs) != 1 || renamed.TaskIDs[0] != taskID {
 		t.Fatalf("rename changed calendar state or metadata: %+v", renamed)
 	}
 	for _, body := range []string{`{}`, `{"name":null}`, `{"name":" "}`, `{"name":123}`, `{"name":"` + strings.Repeat("text", maxTaskNameRunes+1) + `"}`, `{"name":"must not apply","remark":"` + strings.Repeat("text", maxRemarkRunes+1) + `"}`} {
@@ -175,7 +176,7 @@ func TestRemarksRoundTripPreservesExecutionState(t *testing.T) {
 		}
 	}
 	unchanged, err := m.pg.GetTaskSchedule(schedule.ID)
-	if err != nil || unchanged.Name != "Name change within the industry" || unchanged.Remark != note {
+	if err != nil || unchanged.Name != "Inline name change" || unchanged.Remark != note {
 		t.Fatalf("invalid patch partially changed metadata: %+v %v", unchanged, err)
 	}
 	if rec := request(metadataPath, `{"name":"denied"}`, false); rec.Code != 401 {

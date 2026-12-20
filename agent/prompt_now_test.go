@@ -42,7 +42,7 @@ func TestChatDataDirVarRenders(t *testing.T) {
 	}
 
 	out := chatSystem("tec_benchmark", "/app/data", "/tmp/x")
-	if !strings.Contains(out, "Data root directory:/app/data") {
+	if !strings.Contains(out, "Data root directory: /app/data") {
 		t.Fatalf("{{.DataDir}} did not render the data root: %q", out)
 	}
 }

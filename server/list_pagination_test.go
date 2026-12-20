@@ -56,6 +56,7 @@ func TestListEndpointsPaginationAndLegacyCompat(t *testing.T) {
 	}
 
 	s := New(context.Background(), m, t.TempDir(), t.TempDir(), t.TempDir())
+	defer stopTestServerRuntimes(s)
 	token, err := signJWT(s.jwtKey)
 	if err != nil {
 		t.Fatal(err)

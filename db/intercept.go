@@ -286,10 +286,10 @@ func scanInterceptApprovalRow(rows interface{ Scan(...any) error }, r *Intercept
 
 // Keep legacy rows without decision_source consistent with their displayed source.
 const approvalDecisionSource = `CASE
- WHEN ip.audit->>'decision_reason' LIKE 'Manual allow%' OR ip.audit->>'decision_reason' LIKE 'Manual deny%' THEN 'manual'
+ WHEN ip.audit->>'decision_reason' LIKE 'Manually allowed%' OR ip.audit->>'decision_reason' LIKE 'Manual refusal%' THEN 'manual'
  ELSE COALESCE(NULLIF(ip.decision_source,''), CASE
    WHEN ip.rule_id IS NOT NULL THEN 'rule'
-   WHEN ip.reason LIKE '[model]%' THEN 'model' ELSE 'unknown' END)
+   WHEN lower(ip.reason) LIKE '[model]%' THEN 'model' ELSE 'unknown' END)
  END`
 
 const approvalRowColumns = `ip.id, ip.rule_id, ip.conversation_id, ip.task_id, ip.agent_name,
@@ -314,7 +314,7 @@ func interceptSource(ruleID int64, reason string) string {
 	if ruleID != 0 {
 		return "rule"
 	}
-	if strings.HasPrefix(reason, "[model]") {
+	if strings.HasPrefix(strings.ToLower(reason), "[model]") {
 		return "model"
 	}
 	return "unknown"

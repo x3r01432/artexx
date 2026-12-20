@@ -125,7 +125,7 @@ export function DeliveryList({ channels }: { channels: NotificationChannel[] }) 
               rows.map((d) => (
                 <TableRow key={d.id}>
                   <TableCell className="text-muted-foreground text-xs whitespace-nowrap">
-                    {formatTime(d.created_at, i18n.resolvedLanguage ?? "zh-CN")}
+                    {formatTime(d.created_at, i18n.resolvedLanguage ?? "en")}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">

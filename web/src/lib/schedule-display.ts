@@ -25,7 +25,7 @@ export function scheduleDisplay(translate: TFunction, locale: string) {
     }
     const selected = item.weekdays.map((day) => weekdays[day - 1]).filter(Boolean);
     return translate("schedule.weeklyDays", {
-      days: selected.length ? new Intl.ListFormat(locale).format(selected) : translate("schedule.noWeekdays"),
+      days: selected.length ? new Intl.ListFormat("en").format(selected) : translate("schedule.noWeekdays"),
     });
   };
   const startLabel = (item: TaskSchedule) =>

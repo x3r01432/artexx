@@ -702,7 +702,7 @@ func restoreInterceptRows(tx *sql.Tx, raw json.RawMessage) error {
 				source = "rule"
 			} else if source == "unknown" {
 				reason, _ := row["reason"].(string)
-				if strings.HasPrefix(reason, "[model]") {
+				if strings.HasPrefix(strings.ToLower(reason), "[model]") {
 					source = "model"
 				}
 			}

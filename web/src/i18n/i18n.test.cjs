@@ -48,23 +48,23 @@ test("translation resources are complete and preserve interpolation parameters",
   }
 });
 
-test("instances start in Chinese, switch synchronously and remain isolated", async () => {
+test("instances start in English, switch synchronously and remain isolated", async () => {
   const first = createAppI18n();
   const second = createAppI18n();
-  assert.equal(first.t("auth.login"), "Login");
+  assert.equal(first.t("auth.login"), "Sign in");
   await first.changeLanguage("en");
   assert.equal(first.t("auth.login"), "Sign in");
-  assert.equal(second.t("auth.login"), "Login");
+  assert.equal(second.t("auth.login"), "Sign in");
   assert.equal(first.t("mention.searchType", { kind: "Endpoint" }), "Search Endpoint");
   assert.equal(first.t("pagination.range", { from: 1, to: 10, total: 23 }), "1–10 of 23 records");
   assert.equal(first.t("pagination.range", { from: 1, to: 1, total: 1, count: 1 }), "1–1 of 1 record");
   assert.equal(first.t("mention.all", { count: 1 }), "Showing 1 record");
   await first.changeLanguage("zh-CN");
-  assert.equal(first.t("auth.login"), "Login");
+  assert.equal(first.t("auth.login"), "Sign in");
 });
 
 test("unsupported saved locale values use the deterministic static default", () => {
-  for (const value of [undefined, null, "", "fr", "corrupted", "zh-TW"]) assert.equal(resolveLocale(value), "zh-CN");
+  for (const value of [undefined, null, "", "fr", "corrupted", "zh-TW"]) assert.equal(resolveLocale(value), "en");
   for (const value of ["en", "en-US", "EN-gb"]) assert.equal(resolveLocale(value), "en");
 });
 
@@ -88,7 +88,7 @@ test("settings search accepts both languages independently of the display langua
       assert.ok(matchesSettingsQuery(i18n, "settings.keywords.browserSecurity", query), `${locale}: ${query}`);
     }
     assert.ok(matchesSettingsQuery(i18n, "settings.keywords.globalProxy", "reconnection"));
-    assert.ok(matchesSettingsQuery(i18n, "settings.keywords.globalProxy", "agent"));
+    assert.ok(matchesSettingsQuery(i18n, "settings.keywords.globalProxy", "proxy"));
     assert.equal(matchesSettingsQuery(i18n, "settings.keywords.python", "screenshots"), false);
     assert.ok(matchesSettingsQuery(i18n, "settings.keywords.python", "  "));
   }
@@ -106,7 +106,7 @@ test("settings translation callbacks read the active provider's language after s
   }
   assert.equal(
     renderToStaticMarkup(React.createElement(I18nextProvider, { i18n }, React.createElement(Probe))),
-    "<span> system and account </span>",
+    "<span>System and account</span>",
   );
   await i18n.changeLanguage("en");
   // In-flight callbacks do not retain the language from the original render.
@@ -192,7 +192,7 @@ test("overview and conversation counts use English singular and plural forms", a
     assert.equal(i18n.t(key, { count: 1 }), singular);
     assert.equal(i18n.t(key, { count: 2 }), plural);
   }
-  assert.equal(i18n.t("overview.deleteConversation", { title: "User's name" }), "Delete conversation \"user's name\"?");
+  assert.equal(i18n.t("overview.deleteConversation", { title: "User's name" }), "Delete conversation \u201cUser's name\u201d?");
 });
 
 test("render translations invalidate caches while lifecycle translations keep a stable identity", async () => {
@@ -221,7 +221,7 @@ test("render translations invalidate caches while lifecycle translations keep a 
     },
   });
   const chinese = exports.useLiveTranslation();
-  assert.equal(chinese.t("settings.category.system"), "System and Account");
+  assert.equal(chinese.t("settings.category.system"), "System and account");
   await i18n.changeLanguage("en");
   const english = exports.useLiveTranslation();
   // React Compiler can now invalidate text cached against the render function.
@@ -270,9 +270,9 @@ test("schedule windows, counts and stored system messages follow the selected la
     timezone_mode: "beijing",
   };
   const zh = scheduleDisplay(i18n.getFixedT("zh-CN"), "zh-CN");
-  assert.match(zh.periodLabel(weekly), /Monday.*Saturday/);
+  assert.match(zh.periodLabel(weekly), /Mon.*Sat/);
   assert.equal(zh.endLabel(weekly), "06:00 (next day)");
-  assert.equal(zh.statusText(weekly), "Executing");
+  assert.equal(zh.statusText(weekly), "Active");
   await i18n.changeLanguage("en");
   const en = scheduleDisplay(i18n.getFixedT("en"), "en");
   assert.match(en.periodLabel(weekly), /Weekly.*Mon.*Sat/);
@@ -290,11 +290,11 @@ test("schedule windows, counts and stored system messages follow the selected la
   );
   assert.equal(en.nextWindowLabel("2026-11-10T10:00:00Z", "Asia/Shanghai"), "11/10/2026, 18:00");
   assert.equal(en.nextWindowLabel("2026-11-10T10:00:00Z", "invalid-zone"), en.formatTime("2026-11-10T10:00:00Z"));
-  assert.equal(en.scheduleErrorText("Manually run immediately"), "Manually started immediately");
-  assert.equal(en.scheduleErrorText("Task #42 has ended and cannot be run now"), "Task #42 has ended and cannot run immediately");
+  assert.equal(en.scheduleErrorText("Manually run immediately"), "Manually run immediately");
+  assert.equal(en.scheduleErrorText("Task #42 has ended and cannot be run now"), "Task #42 has ended and cannot be run now");
   assert.equal(
     en.scheduleErrorText("Task #42: Status read failed; Task #43: Manual pause priority"),
-    "Task #42: Could not read task state; Task #43: Manual pause takes priority",
+    "Task #42: Status read failed; Task #43: Manual pause priority",
   );
   const original = "User's plans and notes, including start_time";
   assert.equal(en.scheduleErrorText(original), original);
@@ -319,7 +319,7 @@ test("schedule windows, counts and stored system messages follow the selected la
     assert.equal(i18n.t(key, { count: 1 }), singular);
     assert.equal(i18n.t(key, { count: 2 }), plural);
   }
-  assert.equal(i18n.t("inlineEditor.fieldLabel", { field: "Notes", label: "User plan" }), "Notes for users plan");
+  assert.equal(i18n.t("inlineEditor.fieldLabel", { field: "Notes", label: "User plan" }), "Notes for User plan");
 });
 
 test("notification fields and filters translate without changing API values or template syntax", async () => {
@@ -382,7 +382,7 @@ test("notification fields and filters translate without changing API values or t
   }
   await i18n.changeLanguage("zh-CN");
   assert.equal(translate(KIND_LABEL.dingtalk), "DingTalk");
-  assert.equal(translate(CHANNEL_FIELDS.email.find((field) => field.key === "password").label), "Password/Authorization code");
+  assert.equal(translate(CHANNEL_FIELDS.email.find((field) => field.key === "password").label), "Password / app password");
 });
 
 test("task summaries, archive eligibility and category scope labels switch without altering user content", async () => {
@@ -421,7 +421,7 @@ test("task summaries, archive eligibility and category scope labels switch witho
     findings_deleted: 1,
     llm_records_deleted: 0,
   };
-  assert.match(helpers.deleteSummary(counts, translate), /Task deleted.*Delete 1 asset/);
+  assert.match(helpers.deleteSummary(counts, translate), /Task deleted.*Deleted 1 asset/);
   await i18n.changeLanguage("en");
   assert.equal(
     helpers.deleteSummary(counts, translate),
@@ -442,8 +442,8 @@ test("task summaries, archive eligibility and category scope labels switch witho
       { kind: "keyword", raw: "User keywords" },
     ],
   };
-  assert.equal(helpers.companyScopeSummary(company, translate), "Domain: user.example.com · Keyword: user keyword");
-  assert.equal(translate("taskUI.confirmDeleteCategory", { name: "User classification" }), "Delete category “User category”?");
+  assert.equal(helpers.companyScopeSummary(company, translate), "Domain: user.example.com · Keyword: User keywords");
+  assert.equal(translate("taskUI.confirmDeleteCategory", { name: "User classification" }), "Delete category “User classification”?");
   assert.equal(translate("taskUI.deletedTasks", { count: 1 }), "Deleted 1 task");
   assert.equal(translate("taskUI.deletedTasks", { count: 2 }), "Deleted 2 tasks");
   assert.equal(translate("taskUI.uncategorizedCount", { count: 1 }), "1 task is uncategorized.");
@@ -454,7 +454,7 @@ test("task summaries, archive eligibility and category scope labels switch witho
   for (const kind of ["exact_domain", "exact_ip", "exact_url", "fuzzy_domain", "fuzzy_ip", "fuzzy_url", "cidr"])
     assert.ok(Object.hasOwn(resources.en.translation, `taskUI.assetRule.${kind}`));
   const upload = tree.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === "appendUploads");
-  assert.ok(upload.getText(tree).includes("Worker can be opened by Read/Bash by path"));
+  assert.ok(upload.getText(tree).includes("worker can be opened with Read/Bash according to the path"));
 });
 
 test("task runtime validation preserves unknown details and schedule validation remains bilingual", async () => {
@@ -463,11 +463,11 @@ test("task runtime validation preserves unknown details and schedule validation 
   await i18n.changeLanguage("en");
   const translate = i18n.t.bind(i18n);
   assert.equal(taskError(new Error("Category name already exists"), translate), "A category with this name already exists");
-  assert.equal(taskError(new Error("Comments can be up to 200 characters"), translate), "Notes must be 200 characters or fewer");
+  assert.equal(taskError(new Error("Comments can be up to 200 characters"), translate), "Comments can be up to 200 characters");
   assert.equal(taskError(new Error("End date cannot be earlier than start date"), translate), "End date cannot be before start date");
   assert.equal(taskError(new Error("Original system or third party details"), translate), "Original system or third party details");
   assert.equal(translate("taskUI.phase.snapshot_database"), "Creating database snapshot");
   await i18n.changeLanguage("zh-CN");
   assert.equal(taskError(new Error("Comments can be up to 200 characters"), translate), "Comments can be up to 200 characters");
-  assert.equal(translate("taskUI.phase.snapshot_database"), "Create a database snapshot");
+  assert.equal(translate("taskUI.phase.snapshot_database"), "Creating database snapshot");
 });

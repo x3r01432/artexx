@@ -62,19 +62,19 @@ function FlowSourceBadge({
   if (!scope && !ownerId && !containerId && !srcIp) {
     return <span className="text-muted-foreground text-xs">—</span>;
   }
-  let label = isEn ? "Host" : "main process";
+  let label = "Host";
   if (srcIp) label = srcIp;
   let variant: "default" | "secondary" | "outline" = "outline";
   if (scope === "task" && ownerId) {
     label = isEn ? `Task #${ownerId}` : `Task #${ownerId}`;
     variant = "secondary";
   } else if (scope === "session" && ownerId) {
-    label = isEn ? `Chat ${ownerId.slice(0, 8)}` : `Dialogue ${ownerId.slice(0, 8)}`;
+    label = `Chat ${ownerId.slice(0, 8)}`;
     variant = "outline";
   }
   const details: string[] = [];
   if (srcIp) details.push(`IP: ${srcIp}`);
-  if (containerId) details.push(`${isEn ? "Container" : "container"}: ${containerId.slice(0, 12)}`);
+  if (containerId) details.push(`Container: ${containerId.slice(0, 12)}`);
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -107,7 +107,7 @@ export function NonHTTPTrafficPanel({
   onEnableStoreErrorTraffic?: () => void;
 }) {
   const { isEn, locale } = useLiveTranslation();
-  const L = (zh: string, en: string) => (isEn ? en : zh);
+  const L = (zh: string, en: string) => en;
   const formatUpstream = (raw?: string) => (!raw || raw === "direct" ? L("direct connection", "Direct") : raw);
 
   const [page, setPage] = React.useState(0);

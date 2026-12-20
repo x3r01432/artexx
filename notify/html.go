@@ -53,7 +53,7 @@ func htmlBody(m Message, maxRunes int) string {
 func htmlBatchIntro(m Message) string {
 	var b strings.Builder
 	if m.WindowMinutes > 0 {
-		fmt.Fprintf(&b, `<h2 style="font-size:16px;margin:0 0 4px;">%d new vulnerabilities</h2> in the last %d minutes`, m.WindowMinutes, len(m.Items))
+		fmt.Fprintf(&b, `<h2 style="font-size:16px;margin:0 0 4px;">%d new vulnerabilities</h2> in the last %d minutes`, len(m.Items), m.WindowMinutes)
 	} else {
 		fmt.Fprintf(&b, `<h2 style="font-size:16px;margin:0 0 4px;"> added %d vulnerabilities </h2>`, len(m.Items))
 	}

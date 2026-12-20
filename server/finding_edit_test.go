@@ -30,11 +30,11 @@ func TestReportExportsIncludeFindingRemark(t *testing.T) {
 	}
 
 	combined := report.FindingsMarkdown([]*db.DBFinding{f}, now)
-	if !strings.Contains(combined, "**Remarks:**\n\n has been confirmed with the business and will be repaired before this Friday") {
+	if !strings.Contains(combined, "**Remarks:**\n\nConfirmed with the business and will be fixed before this Friday") {
 		t.Fatalf("combined markdown missing remark:\n%s", combined)
 	}
 	single := report.SingleFindingMarkdown(f, now)
-	if !strings.Contains(single, "## Note: \n\n has been confirmed with the business and will be repaired before this Friday.") {
+	if !strings.Contains(single, "## Remarks \n\nConfirmed with the business and will be fixed before this Friday") {
 		t.Fatalf("single markdown missing remark:\n%s", single)
 	}
 	csvOut := string(report.FindingsCSV([]*db.DBFinding{f}))
@@ -83,7 +83,7 @@ func TestPatchFindingManualEditAndRemark(t *testing.T) {
 	}
 
 	// Over-limit remark must return 400 and must NOT partially mutate name.
-	tooLong := strings.Repeat("Note", db.MaxFindingRemarkRunes+1)
+	tooLong := strings.Repeat("N", db.MaxFindingRemarkRunes+1)
 	badBody, _ := json.Marshal(map[string]string{"name": "should not take effect", "remark": tooLong})
 	if w := patch(idStr, string(badBody)); w.Code != http.StatusBadRequest {
 		t.Fatalf("over-limit remark: want 400 got %d %s", w.Code, w.Body.String())

@@ -271,7 +271,7 @@ export function FilesTab({ task, active }: { task: Task; active: boolean }) {
                   {entry.dir || entry.symlink ? "—" : fileSize(entry.size)}
                 </TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground">
-                  {new Date(entry.mtime).toLocaleString(i18n.language)}
+                  {new Date(entry.mtime).toLocaleString("en")}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">

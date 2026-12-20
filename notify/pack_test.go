@@ -28,7 +28,7 @@ func TestMarkdownBodyPacksWholeItemsWithinByteLimit(t *testing.T) {
 	}
 	// The header must truthfully state how many items this article contains and how many other items there are - otherwise readers will interpret the header as
 	// That number counts as all.
-	if !strings.Contains(body, "The rest") || !strings.Contains(body, "Continue with next message") {
+	if !strings.Contains(body, "remaining") || !strings.Contains(body, "continue in the next message") {
 		t.Fatalf("The header should indicate how many items are not included in this article: \n%s", body[:minInt(400, len(body))])
 	}
 	// Only the front kept strip should be included.
@@ -84,7 +84,7 @@ func TestTelegramPackingUsesRuneBudget(t *testing.T) {
 	if kept <= 0 || kept >= len(m.Items) {
 		t.Fatalf("Should only install the next part and get %d", kept)
 	}
-	if !strings.Contains(text, "Continue to the next article") {
+	if !strings.Contains(text, "continued to the next") {
 		t.Fatalf("It should be noted that there is a remaining amount not included: \n%.300s", text)
 	}
 }
@@ -145,7 +145,7 @@ func TestMarkdownEscapesUntrustedContent(t *testing.T) {
 				Name:     "normal title",
 				Assets:   []string{"a.com/*injection*>reference"},
 			},
-			must:  []string{`\*Inject\*`, `\>`},
+			must:  []string{`\*injection\*`, `\>`},
 			wrong: []string{"*inject*"},
 		},
 		{

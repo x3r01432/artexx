@@ -162,6 +162,9 @@ func TestInterceptApprovalFilters(t *testing.T) {
 	if err != nil || res.Total != 1 || len(res.Items) != 1 || res.Items[0].ID != searchID {
 		t.Fatalf("id search total=%d rows=%d err=%v", res.Total, len(res.Items), err)
 	}
+	if _, err := d.Exec("UPDATE intercept_pending SET created_at='2099-01-01' WHERE id=$1", searchID); err != nil {
+		t.Fatal(err)
+	}
 	res, err = d.ListTaskInterceptsPage(scope, 1, 20, InterceptApprovalFilter{
 		Search: "example.test", CreatedFrom: "2099-01-01", CreatedTo: "2099-01-01",
 	})

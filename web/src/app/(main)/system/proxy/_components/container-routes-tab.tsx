@@ -28,7 +28,7 @@ export function ContainerRoutesTab({
   onRefresh: () => Promise<void>;
 }) {
   const { isEn, locale, liveT } = useLiveTranslation();
-  const L = (zh: string, en: string) => (isEn ? en : zh);
+  const L = (zh: string, en: string) => en;
   const formatProxyValue = (raw?: string) => {
     const clean = (raw ?? "").replace(/\s*\((Global|Global)\)\s*$/i, "").trim();
     if (!clean || clean === "direct") return L("direct connection", "Direct");

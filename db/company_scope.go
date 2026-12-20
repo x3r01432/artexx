@@ -156,8 +156,8 @@ func ParseAutoScopeLine(line string) (ParsedScope, error) {
 	// Saving according to ICP will only get a dead rule that can never match any assets - ICP attribution is precise.
 	// Equality comparisons (see companies.go's kind='icp' attribution query), so such text is attributed to keywords.
 	lower := strings.ToLower(raw)
-	if !strings.ContainsAny(raw, ".．. ") &&
-		(strings.Contains(lower, "icp") || strings.Contains(raw, "Filing")) {
+	if !strings.ContainsAny(raw, ".\uff0e\u3002") &&
+		(strings.Contains(lower, "icp") || strings.Contains(raw, "\u5907\u6848")) {
 		return ParseScopeInput(ScopeInput{Kind: "icp", Value: raw})
 	}
 	return ParseScopeInput(ScopeInput{Kind: "keyword", Value: raw})

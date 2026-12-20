@@ -56,15 +56,15 @@ func TestParseAutoScopeLine(t *testing.T) {
 		{name: "ipv4", input: "203.0.113.10", kind: "ip", normalized: "203.0.113.10/32"},
 		{name: "ipv6", input: "2001:db8::10", kind: "ip", normalized: "2001:db8::10/128"},
 		{name: "cidr", input: "198.51.100.0/24", kind: "cidr", normalized: "198.51.100.0/24"},
-		{name: "icp latin", input: "Beijing ICP No. 123", kind: "icp", normalized: "Beijing ICP No. 123"},
-		{name: "icp chinese", input: "Shanghai Net Registration 9988", kind: "icp", normalized: "Shanghai Net Registration 9988"},
+		{name: "icp latin", input: "Beijing ICP 123", kind: "icp", normalized: "beijingicp123"},
+		{name: "icp chinese", input: "\u6caa\u7f51\u5907\u6848 9988", kind: "icp", normalized: "\u6caa\u7f51\u5907\u68489988"},
 		{name: "icp domain", input: "icp.example.com", kind: "domain", normalized: "icp.example.com"},
 		{name: "icp url query", input: "https://example.com/path?icp=1", kind: "domain", normalized: "example.com"},
 		// The registration number does not contain a dot: the descriptive text mixed with the domain name/version number is classified as a keyword, otherwise it will be saved as one
 		// Dead ICP rules that never match.
-		{name: "icp with domain text", input: "Registration www.example.com", kind: "keyword", normalized: "Registration www.example.com"},
-		{name: "icp with version text", input: "A company ICP v1.0", kind: "keyword", normalized: "A company icp v1.0"},
-		{name: "icp fullwidth dot", input: "Filing case. com", kind: "keyword", normalized: "Filing case. com"},
+		{name: "icp with domain text", input: "\u5907\u6848 www.example.com", kind: "keyword", normalized: "\u5907\u6848 www.example.com"},
+		{name: "icp with version text", input: "\u67d0\u516c\u53f8 ICP v1.0", kind: "keyword", normalized: "\u67d0\u516c\u53f8 icp v1.0"},
+		{name: "icp fullwidth dot", input: "\u5907\u6848 \u4f8b\uff0ecom", kind: "keyword", normalized: "\u5907\u6848 \u4f8b\uff0ecom"},
 		{name: "keyword", input: "  ACME   Security  ", kind: "keyword", normalized: "acme security"},
 		{name: "colon keyword", input: "ACME: Cloud: Security", kind: "keyword", normalized: "acme: cloud: security"},
 		{name: "empty", input: "  ", wantErr: true},
@@ -213,7 +213,7 @@ func TestParseStructuredCompanyScope(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse ICP: %v", err)
 	}
-	if icp.Kind != "icp" || icp.Value != "Beijing ICP No. 123-1" {
+	if icp.Kind != "icp" || icp.Value != "beijingicpno.123-1" {
 		t.Fatalf("unexpected normalized ICP: %+v", icp)
 	}
 	keyword, err := ParseScopeInput(ScopeInput{Kind: "keyword", Value: "  ACME   Security  "})
@@ -231,10 +231,10 @@ func TestParseStructuredCompanyScope(t *testing.T) {
 func TestCompanyICPAttribution(t *testing.T) {
 	d, err := Open(testDSN(t))
 	if err != nil {
-		t.Skipf("postgres unavailable (%v) — skipping", err)
+		t.Skipf("postgres unavailable (%v) \u2014 skipping", err)
 	}
 	// The related connection must go through t.Cleanup and **registered before cleaning**: t.Cleanup is last-in-first-out,
-	// Register and close first → close and execute last, then the following data cleaning can be connected to the database.
+	// Register and close first \u2192 close and execute last, then the following data cleaning can be connected to the database.
 	// Originally this was `defer d.Close()`: defer runs first when the function returns, t.Cleanup runs after that
 	// was executed, so the cleanup statements all fell on the **closed connection**, and the error was discarded by `_, _ =`.
 	// Assets and companies remain in the library forever. The residue itself will not report an error immediately, but this use case uses
@@ -316,7 +316,7 @@ func TestCompanyICPAttribution(t *testing.T) {
 func TestCompanyScopeAttribution(t *testing.T) {
 	d, err := Open(testDSN(t))
 	if err != nil {
-		t.Skipf("postgres unavailable (%v) — skipping", err)
+		t.Skipf("postgres unavailable (%v) \u2014 skipping", err)
 	}
 	as := d.Assets()
 	cs := d.Companies()
@@ -343,7 +343,7 @@ func TestCompanyScopeAttribution(t *testing.T) {
 		t.Fatalf("UpsertCompany: %v", err)
 	}
 
-	// a pre-existing asset (inserted BEFORE any scope) — must be back-filled.
+	// a pre-existing asset (inserted BEFORE any scope) \u2014 must be back-filled.
 	preID, err := as.UpsertSubdomain(UpsertSubdomainReq{Domain: sub})
 	if err != nil {
 		t.Fatalf("pre upsert: %v", err)

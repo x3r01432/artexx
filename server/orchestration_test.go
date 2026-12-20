@@ -40,7 +40,7 @@ func TestToolSpawnTaskUnmarshalsInput(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if !res.IsError || !strings.Contains(res.Flatten(), "Related task #99999 does not exist") {
+		if !res.IsError || !strings.Contains(res.Flatten(), "associated task #99999 does not exist") {
 			t.Fatalf("expected source_task_ids check after parsing goal, got isError=%v text=%q", res.IsError, res.Flatten())
 		}
 	})

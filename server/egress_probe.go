@@ -287,7 +287,7 @@ func schemeLabel(scheme string) string {
 	case "socks5", "socks5h":
 		return "SOCKS5 proxy"
 	default:
-		return strings.ToUpper(scheme) + " agent"
+		return strings.ToUpper(scheme) + " proxy"
 	}
 }
 

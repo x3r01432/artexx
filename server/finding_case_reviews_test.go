@@ -14,16 +14,16 @@ func TestFindingCaseReviewTaskMessagePolicy(t *testing.T) {
 	message := fmt.Sprintf(findingCaseReviewTaskMessage, `[101,102,103]`)
 	for _, want := range []string{
 		"finding_ids=[101,102,103]",
-		"AI directly determines whether they belong to the same actual root cause",
-		"Same endpoint/route, handler or backend component, parameter or missing check",
-		"Directly call merge_finding_records to complete the merge",
-		"No more suggestions awaiting manual confirmation",
+		"AI will directly determine whether they belong to the same actual root cause",
+		"same endpoint/routing, processor or back-end component, parameter or missing check",
+		"merge_finding_records will be called directly to complete the merge",
+		"no suggestions will be submitted for manual confirmation",
 		"remain independent",
-		"Make every effort to update unified reporting",
-		"The unified report is temporarily missing or needs to be updated without blocking complete_finding_case_review",
-		"Records outside this scope will not be merged",
-		"Don't detect target",
-		"Only merged or independent",
+		"try their best to update the unified report",
+		"the unified report is temporarily missing or needs to be updated, which does not block complete_finding_case_review",
+		"do not merge records outside the scope of this time",
+		"do not detect targets",
+		"only merged or independent",
 	} {
 		if !strings.Contains(message, want) {
 			t.Errorf("task message missing policy: %s", want)

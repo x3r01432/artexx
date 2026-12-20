@@ -42,7 +42,7 @@ func TestBuildRequestUsesCompactPolicyForDefaultPrompts(t *testing.T) {
 			t.Fatal(err)
 		}
 		instructions := req.Questions["decision"].Instructions
-		if !strings.Contains(instructions, "Exploit payload") || !strings.Contains(instructions, "The rest default allow") {
+		if !strings.Contains(instructions, "exploit payload") || !strings.Contains(instructions, "the rest are allowed by default") {
 			t.Fatalf("default policy lost authorized-pentest semantics: %s", instructions)
 		}
 		if strings.Contains(instructions, intercept.JudgeContextBoundary) || strings.Contains(instructions, intercept.JudgeOutputContract) {
@@ -83,7 +83,7 @@ func TestDecisionFromResponseLowConfidenceForcesAsk(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Action != "ask" || d.ProfileID != 42 || !strings.Contains(d.Message, "Confidence") {
+	if d.Action != "ask" || d.ProfileID != 42 || !strings.Contains(d.Message, "confidence") {
 		t.Fatalf("unexpected decision: %#v", d)
 	}
 }
@@ -117,7 +117,7 @@ func TestReviewForcesAskWhenEvidenceWasTruncated(t *testing.T) {
 	args := json.RawMessage(`{"payload":"` + strings.Repeat("x", 50000) + `"}`)
 	d, _, err := (Config{BaseURL: srv.URL, APIKey: "secret", Client: srv.Client()}).ReviewWithUsage(
 		context.Background(), intercept.ReviewInput{Version: 5, Tool: "Bash", Arguments: args}, "", 0, 8)
-	if err != nil || d.Action != "ask" || !strings.Contains(d.Message, "Evidence has been truncated") {
+	if err != nil || d.Action != "ask" || !strings.Contains(d.Message, "evidence has been truncated") {
 		t.Fatalf("decision=%#v err=%v", d, err)
 	}
 }
@@ -131,7 +131,7 @@ func TestReviewLowConfidenceTruncatedEvidenceKeepsBothReasons(t *testing.T) {
 	args := json.RawMessage(`{"payload":"` + strings.Repeat("x", 50000) + `"}`)
 	d, _, err := (Config{BaseURL: srv.URL, APIKey: "secret", Client: srv.Client()}).ReviewWithUsage(
 		context.Background(), intercept.ReviewInput{Version: 5, Tool: "Bash", Arguments: args}, "", 0.55, 8)
-	if err != nil || d.Action != "ask" || !strings.Contains(d.Message, "Confidence") || !strings.Contains(d.Message, "Evidence has been truncated") {
+	if err != nil || d.Action != "ask" || !strings.Contains(d.Message, "confidence") || !strings.Contains(d.Message, "evidence has been truncated") {
 		t.Fatalf("decision=%#v err=%v", d, err)
 	}
 }
@@ -144,7 +144,7 @@ func TestReviewForcesAskForIncompleteScriptEvidence(t *testing.T) {
 	defer srv.Close()
 	d, _, err := (Config{BaseURL: srv.URL, APIKey: "secret", Client: srv.Client()}).ReviewWithUsage(
 		context.Background(), intercept.ReviewInput{Version: 5, Tool: "Bash", ScriptCaptureStatus: "incomplete", Arguments: json.RawMessage(`{"cmd":"run"}`)}, "", 0, 8)
-	if err != nil || d.Action != "ask" || !strings.Contains(d.Message, "Evidence has been truncated") {
+	if err != nil || d.Action != "ask" || !strings.Contains(d.Message, "evidence has been truncated") {
 		t.Fatalf("decision=%#v err=%v", d, err)
 	}
 }

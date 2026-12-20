@@ -119,7 +119,7 @@ function SidePanel({
             <p>{side.snapshot.model.model}</p>
             <p>
               {translate("chatUI.contextUpdated", {
-                date: new Date(side.snapshot.captured_at).toLocaleString(i18n.resolvedLanguage),
+                date: new Date(side.snapshot.captured_at).toLocaleString("en"),
               })}
             </p>
           </>
@@ -158,10 +158,10 @@ function SidePanel({
                 <span className="truncate">{item.model.model}</span>
                 <time
                   dateTime={item.snapshot_at}
-                  title={new Date(item.snapshot_at).toLocaleString(i18n.resolvedLanguage)}
+                  title={new Date(item.snapshot_at).toLocaleString("en")}
                 >
                   {translate("chatUI.contextTime", {
-                    time: new Date(item.snapshot_at).toLocaleTimeString(i18n.resolvedLanguage),
+                    time: new Date(item.snapshot_at).toLocaleTimeString("en"),
                   })}
                 </time>
               </div>

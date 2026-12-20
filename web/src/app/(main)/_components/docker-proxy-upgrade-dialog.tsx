@@ -73,7 +73,7 @@ function writeDismissed(dismissed: boolean) {
  */
 export function DockerProxyUpgradeDialog() {
   const { isEn } = useLiveTranslation();
-  const L = React.useCallback((zh: string, en: string) => (isEn ? en : zh), [isEn]);
+  const L = React.useCallback((zh: string, en: string) => en, [isEn]);
   const [open, setOpen] = React.useState(false);
   const [upgradeTag, setUpgradeTag] = React.useState("");
   const [copiedCmd, setCopiedCmd] = React.useState<"" | "git" | "sync">("");

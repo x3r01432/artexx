@@ -434,7 +434,7 @@ func TestSideTaskContextModelUnavailableIsDistinct(t *testing.T) {
 		t.Fatalf("GET did not expose model configuration reason: %s", w.Body.String())
 	}
 	w := f.call(t, "POST", path, map[string]string{"question": "Is the configuration available?", "client_request_id": "model-error"}, 409)
-	if strings.Contains(w.Body.String(), "task context") || !strings.Contains(w.Body.String(), "Model configuration is not available") {
+	if strings.Contains(w.Body.String(), "task context") || !strings.Contains(w.Body.String(), "model configuration is not available") {
 		t.Fatalf("wrong model error: %s", w.Body.String())
 	}
 }

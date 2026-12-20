@@ -297,11 +297,20 @@ func TestHTTPResumeTaskEndpoint(t *testing.T) {
 		t.Skipf("postgres unavailable (%v) - skipping", err)
 	}
 	defer m.Close()
+	// Earlier tests may leave the shared database with the concurrency cap enabled and
+	// unfinished tasks holding slots, which would queue the reopened task. These tests
+	// check reopening, not admission limits, so start from the default (cap disabled).
+	oldConcurrencyOn, oldConcurrencyLimit := m.ConcurrencyLimit()
+	if err := m.SetConcurrency(false, defaultConcurrencyLimit); err != nil {
+		t.Fatal(err)
+	}
+	defer m.SetConcurrency(oldConcurrencyOn, oldConcurrencyLimit)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	td := t.TempDir()
 	s := New(ctx, m, td, td, td)
+	defer stopTestServerRuntimes(s)
 	planner, worker := new(agent.Planner), new(agent.Worker)
 	s.engine.SetAuthoritativeAgentResolver(func(*Task) (*agent.Planner, *agent.Worker) {
 		return planner, worker
@@ -382,11 +391,20 @@ func TestAutoAndMainAgentToolResolutionIncludesReopenTools(t *testing.T) {
 		t.Skipf("postgres unavailable (%v) - skipping", err)
 	}
 	defer m.Close()
+	// Earlier tests may leave the shared database with the concurrency cap enabled and
+	// unfinished tasks holding slots, which would queue the reopened task. These tests
+	// check reopening, not admission limits, so start from the default (cap disabled).
+	oldConcurrencyOn, oldConcurrencyLimit := m.ConcurrencyLimit()
+	if err := m.SetConcurrency(false, defaultConcurrencyLimit); err != nil {
+		t.Fatal(err)
+	}
+	defer m.SetConcurrency(oldConcurrencyOn, oldConcurrencyLimit)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	td := t.TempDir()
 	s := New(ctx, m, td, td, td)
+	defer stopTestServerRuntimes(s)
 	t.Cleanup(func() { agent.ToolResolve = nil })
 
 	// Verify auto gets resume_task, set_task_goals, add_task_intent via ToolResolve.

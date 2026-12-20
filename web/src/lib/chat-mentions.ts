@@ -1,15 +1,15 @@
 export const mentionKinds = [
   { kind: "task", label: "Task", alias: "task", english: "Task" },
   { kind: "schedule", label: "Scheduled tasks", alias: "schedule", english: "Schedule" },
-  { kind: "finding", label: "loopholes", alias: "finding", english: "Finding" },
-  { kind: "asset", label: "assets", alias: "asset", english: "Asset" },
-  { kind: "company", label: "enterprise", alias: "company", english: "Company" },
-  { kind: "endpoint", label: "interface", alias: "api", english: "Endpoint" },
+  { kind: "finding", label: "Vulnerability", alias: "finding", english: "Finding" },
+  { kind: "asset", label: "Asset", alias: "asset", english: "Asset" },
+  { kind: "company", label: "Company", alias: "company", english: "Company" },
+  { kind: "endpoint", label: "Endpoint", alias: "api", english: "Endpoint" },
   { kind: "ip", label: "IP", alias: "ip", english: "IP" },
   { kind: "app", label: "Application", alias: "app", english: "Application" },
-  { kind: "root_domain", label: "domain name", alias: "domain", english: "Root domain" },
-  { kind: "subdomain", label: "subdomain", alias: "subdomain", english: "Subdomain" },
-  { kind: "service", label: "service", alias: "service", english: "Service" },
+  { kind: "root_domain", label: "Root domain", alias: "domain", english: "Root domain" },
+  { kind: "subdomain", label: "Subdomain", alias: "subdomain", english: "Subdomain" },
+  { kind: "service", label: "Service", alias: "service", english: "Service" },
 ] as const;
 
 export type MentionKind = (typeof mentionKinds)[number]["kind"];
@@ -65,11 +65,15 @@ export function selectedMentions(value: string, translate?: (key: string) => str
   // Keep recognizing Chinese tokens in saved drafts and conversation history.
   return [
     ...value.matchAll(
-      /@\[(schedule|task|finding|asset|company|endpoint|ip|app|root_domain|subdomain|service|Scheduled task|Scheduled|Task|Vulnerability|Asset|Enterprise|Interface|IP|Application|Domain name|Subdomain name|Service)#([0-9]+)(?: ([^\]\r\n]*))?\]/g,
+      /@\[(schedule|task|finding|asset|company|endpoint|ip|app|root_domain|subdomain|service|plan|Scheduled tasks|Scheduled task|Scheduled|Tasks|Task|Vulnerabilities|Vulnerability|Findings|Finding|Assets|Asset|Companies|Company|Enterprise|Endpoints|Endpoint|Interfaces|Interface|IP|Applications|Application|Root domains|Root domain|Domain names|Domain name|Subdomains|Subdomain|Services|Service)#([0-9]+)(?: ([^\]\r\n]*))?\]/g,
     ),
   ].map((match) => {
-    const rawKind = match[1] === "plan" ? "schedule" : match[1];
-    const entry = mentionKinds.find((item) => item.kind === rawKind || item.label === rawKind);
+    const rawKind = match[1].toLowerCase();
+    const entry = mentionKinds.find((item) =>
+      [item.kind, item.label.toLowerCase(), item.alias, item.english.toLowerCase()].some(
+        (alias) => rawKind === alias || rawKind === `${alias}s` || (item.kind === "schedule" && rawKind === "plan"),
+      ),
+    );
     const label = translate ? translate(`mention.${entry?.kind ?? "asset"}`) : (entry?.label ?? match[1]);
     return {
       token: match[0],

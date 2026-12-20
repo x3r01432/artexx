@@ -96,7 +96,7 @@ func normalizeMCPAccessConfig(cfg mcpAccessConfig) (mcpAccessConfig, mcpAccess, 
 	}
 	proxies, proxyPrefixes, err := parseMCPAccessList(cfg.TrustedProxies)
 	if err != nil {
-		return cfg, mcpAccess{}, fmt.Errorf("Trusted agent: %w", err)
+		return cfg, mcpAccess{}, fmt.Errorf("Trusted proxy: %w", err)
 	}
 	return mcpAccessConfig{AllowedIPs: allowed, TrustedProxies: proxies},
 		mcpAccess{allowed: allowedPrefixes, proxies: proxyPrefixes}, nil

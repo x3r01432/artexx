@@ -715,7 +715,7 @@ func TestFindingRemarkAndManualEdit(t *testing.T) {
 	}
 
 	// Over-limit remark must be rejected without modifying stored value.
-	tooLong := strings.Repeat("Prepare", MaxFindingRemarkRunes+1)
+	tooLong := strings.Repeat("P", MaxFindingRemarkRunes+1)
 	if _, err := d.SetFindingRemark(fid, tooLong); err == nil {
 		t.Fatal("expected over-limit remark to fail")
 	}

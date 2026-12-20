@@ -44,7 +44,7 @@ func TestExplorationToolRefusesWithoutTask(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !res.IsError || !strings.Contains(res.Flatten(), "task context") {
+	if !res.IsError || !strings.Contains(res.Flatten(), "Task context") {
 		t.Fatalf("want an explanatory tool error, got IsError=%v %q", res.IsError, res.Flatten())
 	}
 }

@@ -596,8 +596,7 @@ function formatDurationBadge(minutes: number, translate: TFunction): string {
   return translate("schedule.calendar.durationMinutes", { minutes: m });
 }
 
-function formatHourGutter(hour: number, isEn: boolean): string {
-  if (!isEn) return `${String(hour).padStart(2, "0")}:00`;
+function formatHourGutter(hour: number, _isEn: boolean): string {
   if (hour === 0) return "12 am";
   if (hour < 12) return `${hour} am`;
   if (hour === 12) return "12 pm";
@@ -642,7 +641,7 @@ export function ScheduleCalendarWorkspace({
   listViewContent: React.ReactNode;
 }) {
   const { t: translate, i18n, isEn } = useLiveTranslation();
-  const locale = i18n.resolvedLanguage ?? "zh-CN";
+  const locale = i18n.resolvedLanguage ?? "en";
   const { statusText, timezoneLabel, windowLabel, formatDateValue } = scheduleDisplay(translate, locale);
 
   // Calibrate server clock offset (ms) when server_time arrives.
@@ -838,13 +837,13 @@ export function ScheduleCalendarWorkspace({
 
   const dateFormatters = React.useMemo(
     () => ({
-      yearFmt: new Intl.DateTimeFormat(locale, { year: "numeric", timeZone: "UTC" }),
-      monthLongFmt: new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }),
-      monthShortFmt: new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }),
-      monthYearLongFmt: new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", timeZone: "UTC" }),
-      monthYearShortFmt: new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", timeZone: "UTC" }),
-      weekdayShortFmt: new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }),
-      dayLongFmt: new Intl.DateTimeFormat(locale, {
+      yearFmt: new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "UTC" }),
+      monthLongFmt: new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }),
+      monthShortFmt: new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }),
+      monthYearLongFmt: new Intl.DateTimeFormat("en", { year: "numeric", month: "long", timeZone: "UTC" }),
+      monthYearShortFmt: new Intl.DateTimeFormat("en", { year: "numeric", month: "short", timeZone: "UTC" }),
+      weekdayShortFmt: new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" }),
+      dayLongFmt: new Intl.DateTimeFormat("en", {
         year: "numeric",
         month: "short",
         day: "numeric",
